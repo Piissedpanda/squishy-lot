@@ -1,0 +1,9 @@
+Voices: "Goofy Sounds for Scary Monsters" by Christopher Hahn (Stormyman)
+https://stormyman.itch.io/goofy-sounds-for-scary-monsters
+License: CC0 1.0 Universal (public domain dedication). Credit is not required; given here as a thank-you.
+
+Used voices: Slime, Rat, Bat, Clown, Witch.
+  <voice>-laughing = Laughing, <voice>-scared = Scared, <voice>-hurt = Hurt,
+  <voice>-anger = Grunt (wordless), <voice>-dyeing = Hurt, pitched down.
+Trimmed, faded, loudness-normalised (-16 LUFS), mono MP3 64 kbit/s.
+Background music is generated in the game (Web Audio), no files.

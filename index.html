@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Squishy Lot</title>
+
+<style>
+html,body{margin:0;height:100%;background:#1b1f3d;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0);display:flex;align-items:center;gap:10px;padding:12px 14px;pointer-events:none}
+#hud .sp{flex:1}
+.pill{pointer-events:auto;display:flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:999px;border:0;background:rgba(18,14,40,.62);box-shadow:inset 0 0 0 2px rgba(255,255,255,.09),0 3px 0 rgba(0,0,0,.28);font:800 19px/1 system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;letter-spacing:.01em}
+button.pill{cursor:pointer}
+.pill{white-space:nowrap}
+@media (max-width:440px){#hud{gap:6px;padding:10px 8px}.pill{padding:0 12px}.ib{width:44px;padding:0}}
+button.pill:active,.tool:active,.buy:active,#win button:active{transform:translateY(2px);box-shadow:none}
+button:focus-visible{outline:3px solid #f6c344;outline-offset:2px}
+.ib{width:46px;padding:0;justify-content:center}
+.ib svg{width:26px;height:26px}
+.ib.off{opacity:.45}
+.coin{display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c2,#f6c344 45%,#c98a12);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22),0 0 0 2px #7a4f05;flex:none}
+#coins.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.18)}}
+#tools{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;justify-content:center;gap:12px;pointer-events:none}
+.tool{pointer-events:auto;position:relative;width:64px;height:64px;border-radius:20px;border:0;padding:0;cursor:pointer;background:rgba(18,14,40,.62);box-shadow:inset 0 0 0 2px rgba(255,255,255,.1),0 4px 0 rgba(0,0,0,.3)}
+.tool svg{width:40px;height:40px;display:block;margin:auto}
+.tool .n{position:absolute;right:-7px;top:-7px;min-width:28px;height:28px;border-radius:14px;background:#ef6f8a;color:#fff;font:800 18px/28px system-ui,sans-serif;padding:0 6px;box-sizing:border-box;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.tool .n.plus{background:#f6c344;color:#4a3200}
+.tool.on{background:#f6c344;box-shadow:inset 0 0 0 3px #fff,0 0 0 6px rgba(246,195,68,.35),0 4px 0 rgba(0,0,0,.3)}
+#toolhint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);text-align:center;pointer-events:none;font:800 19px system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5);display:none}
+.card{touch-action:pan-y;overscroll-behavior:contain;background:linear-gradient(#fff6e6,#f3e2c4);color:#2b2033;border-radius:24px;padding:22px 26px;text-align:center;font-size:18px;box-shadow:0 10px 0 rgba(0,0,0,.25);max-width:min(92vw,560px);max-height:92vh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box}
+.card h2{margin:0 0 12px;font-size:32px;line-height:1.05}
+#win,#shop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(14,17,36,.62)}
+@media (max-height:520px){.card{padding:12px 20px}.card h2{font-size:26px;margin-bottom:6px}#win button{margin-top:10px}}
+#photo{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:44vh;border-radius:14px;background:#f4efe6;box-shadow:inset 0 0 0 6px #fff,0 4px 0 rgba(0,0,0,.15)}
+#earn .gift{display:inline-flex;align-items:center;gap:2px;margin-left:16px;padding:2px 12px 2px 6px;border-radius:999px;background:#fff3cf;box-shadow:inset 0 0 0 2px #f6c344;animation:bump .5s .3s}
+#earn .gift svg{width:36px;height:36px}
+#earn{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 0;font-weight:800;font-size:22px}
+#win button{margin:14px 6px 0;font:800 20px system-ui,sans-serif;border:0;border-radius:999px;height:50px;padding:0 26px;background:#1e8f4b;color:#fff;cursor:pointer;box-shadow:0 4px 0 #11592d}
+#shop .head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+#shop .head h2{margin:0;flex:1;text-align:left}
+#shop .head .pill{background:#3a2d63}
+#shop .x{width:46px;height:46px;border-radius:50%;border:0;background:#e3d2b3;font:800 22px system-ui;color:#5a4630;cursor:pointer}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.items{grid-template-columns:1fr}}
+.item{display:flex;gap:12px;align-items:center;text-align:left;background:#fffaf0;border-radius:18px;padding:12px;box-shadow:inset 0 0 0 2px #ead9bb}
+.item svg{width:52px;height:52px;flex:none}
+.item b{display:block;font-size:19px}
+.item small{display:block;font-size:18px;line-height:1.25;color:#5d4d63;margin-top:2px}
+.item .own{font-size:18px;color:#8a7a8f;margin-top:4px}
+.buy{display:flex;align-items:center;gap:6px;margin-top:8px;border:0;border-radius:999px;height:40px;padding:0 14px;background:#1e8f4b;color:#fff;font:800 18px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 #11592d}
+.buy[disabled]{background:#b9ab9a;box-shadow:0 3px 0 #8f8170;cursor:default}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <span class="pill" id="lvl">Level 1</span>
+  <span class="sp"></span>
+  <span class="pill" id="coins" aria-label="coins"><span class="coin"></span><span id="cn">0</span></span>
+  <button class="pill ib" id="shopb" aria-label="shop"><svg viewBox="0 0 48 48"><path d="M8 16h32l-3 26H11z" fill="#f6c344"/><path d="M16 18v-5a8 8 0 0116 0v5" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg></button>
+  <button class="pill ib" id="musicb" aria-label="music on or off"><svg viewBox="0 0 48 48"><path d="M18 34V10l20-4v24" stroke="#fff" stroke-width="4" fill="none" stroke-linejoin="round"/><circle cx="13" cy="35" r="6" fill="#fff"/><circle cx="33" cy="31" r="6" fill="#fff"/></svg></button>
+  <button class="pill ib" id="reset" aria-label="restart level"><svg viewBox="0 0 48 48"><path d="M36 15A15 15 0 1038 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M28 6l11 4-4 11z" fill="#fff"/></svg></button>
+</div>
+<div id="toolhint"></div>
+<div id="tools"></div>
+<div id="win"><div class="card"><h2 id="wint">Level 1</h2><canvas id="photo" width="640" height="360" aria-label="group photo of everyone who made it out"></canvas><div id="earn"></div><button id="go">Next level &#9654;</button></div></div>
+<div id="shop"><div class="card"><div class="head"><h2>Shop</h2><span class="pill"><span class="coin"></span><span id="scn">0</span></span><button class="x" id="shopx" aria-label="close shop">&#10005;</button></div><div class="items" id="items"></div></div></div>
+<script>window.__TARGET__="demo";window.__ADS__=false;</script>
+<script>
+'use strict';
+const ICON={'axe':'<svg viewBox="0 0 48 48"><path d="M11 43 Q21 28 33 9" stroke="#3d2614" stroke-width="7.5" stroke-linecap="round" fill="none"/><path d="M11 43 Q21 28 33 9" stroke="#b07a45" stroke-width="4.6" stroke-linecap="round" fill="none"/><path d="M12.5 39 Q20 28 29 14" stroke="#f0c48c" stroke-width="1.2" stroke-linecap="round" fill="none" opacity=".8"/><path d="M31.8 10.6 L21.6 1.6 Q11.5 5.2 11.6 16.2 L26.2 18.8 L30.8 21.2 L35.8 13.6 Z" fill="#bcc5d1" stroke="#2b2f38" stroke-width="1.6" stroke-linejoin="round"/><path d="M11.8 13 Q17 17 26.2 18.8 L30.8 21.2 L33.4 17.4 Q24 16 12 11 Z" fill="#7d8796"/><path d="M20.6 3.4 Q13.8 6.6 13.6 14.6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M26.4 11.4 L31.4 15.4" stroke="#4a515e" stroke-width="2.2" stroke-linecap="round"/></svg>', 'pick':'<svg viewBox="0 0 48 48"><path d="M10 44 L30 13" stroke="#3d2614" stroke-width="7.5" stroke-linecap="round"/><path d="M10 44 L30 13" stroke="#b07a45" stroke-width="4.6" stroke-linecap="round"/><path d="M11.6 40 L27 16" stroke="#f0c48c" stroke-width="1.2" stroke-linecap="round" opacity=".8"/><path d="M3.5 13 Q20 -2 44.5 17.5 Q27 6.5 3.5 13 Z" fill="#b3bcc8" stroke="#2b2f38" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 12.4 Q26 6.6 44.5 17.5 Q30 11 6 12.4 Z" fill="#7d8796"/><path d="M8.5 11.2 Q21 3 37 10.8" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".9"/><rect x="26" y="7.5" width="8" height="8.5" rx="2" transform="rotate(33 30 11.75)" fill="#4a515e" stroke="#2b2f38" stroke-width="1.4"/></svg>', 'plunger':'<svg viewBox="0 0 48 48"><rect x="21" y="4" width="6" height="26" rx="3" fill="#a8703f"/><path d="M10 40c0-9 6-14 14-14s14 5 14 14z" fill="#e0475b"/><rect x="8" y="38" width="32" height="6" rx="3" fill="#a92f43"/><path d="M15 34c2-3 5-5 9-5" stroke="#ff9aa8" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>', 'helmet':'<svg viewBox="0 0 48 48"><path d="M8 32C8 18 15 10 24 10s16 8 16 22z" fill="#f6c344"/><rect x="4" y="31" width="40" height="7" rx="3.5" fill="#e0a020"/><rect x="21" y="10" width="6" height="22" fill="#ffd97a"/><path d="M13 22c1-4 4-7 7-8" stroke="#fff3c4" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>', 'shop':'<svg viewBox="0 0 48 48"><path d="M8 16h32l-3 26H11z" fill="#f6c344"/><path d="M16 18v-5a8 8 0 0116 0v5" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>', 'music':'<svg viewBox="0 0 48 48"><path d="M18 34V10l20-4v24" stroke="#fff" stroke-width="4" fill="none" stroke-linejoin="round"/><circle cx="13" cy="35" r="6" fill="#fff"/><circle cx="33" cy="31" r="6" fill="#fff"/></svg>', 'restart':'<svg viewBox="0 0 48 48"><path d="M36 15A15 15 0 1038 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M28 6l11 4-4 11z" fill="#fff"/></svg>'};
+const LEVELS=[
+ {name:'1 · Some fit',W:6,H:6,ey:2,pillars:[],hint:'Slide everyone out through the exit. Wrong way round? Pull it through anyway.',
+  blocks:[[[0,2],[1,2]],[[3,2],[4,2]],[[5,3],[5,4],[5,5]]]},
+ {name:'2 · Tear',W:6,H:6,ey:2,pillars:[[0,4],[1,4],[2,4]],hint:'Grab an end and pull it where the rest can\'t follow – it tears off and hangs on.',
+  blocks:[[[1,1],[2,1]],[[0,3],[1,3],[2,3],[3,3]],[[5,0],[5,1]]]},
+ {name:'3 · Gap',W:6,H:6,ey:2,pillars:[[0,3],[1,3],[3,3],[4,3],[5,3]],hint:'Grab a block anywhere and pull it through the gap.',
+  blocks:[[[1,5],[2,5],[3,5]],[[4,4],[5,4]],[[0,1],[1,1]]]},
+ {name:'4 · Crack',W:6,H:6,ey:0,pillars:[[0,4],[1,3],[2,2],[3,1],[4,0]],hint:'Pull it diagonally through a crack. Pressing into stone does nothing.',
+  blocks:[[[0,0],[1,0],[2,0]],[[3,5],[4,5],[5,5]],[[5,2],[5,3]]]},
+ {name:'5 · Jam',W:6,H:6,ey:2,pillars:[],hint:'Nothing fits. Make it fit.',
+  blocks:[[[0,2],[1,2]],[[3,2],[3,3]],[[4,1],[4,2],[4,3]],[[5,0],[5,1]]]},
+ {name:'6 · Pillar',W:7,H:7,ey:3,pillars:[[1,5]],hint:'Drag a block by its end around the pillar.',
+  blocks:[[[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6]],[[5,1],[5,2],[5,3]],[[3,3],[4,3]]]},
+ {name:'7 · Playground',W:7,H:7,ey:3,pillars:[[2,2],[4,5]],hint:'Do whatever you want with them.',
+  blocks:[[[0,0],[1,0],[2,0]],[[6,0],[6,1],[6,2],[6,3]],[[0,6],[1,6],[2,6],[3,6],[4,6]],[[0,2],[0,3],[0,4]],[[3,3],[4,3]],[[5,5],[5,6]]]}
+];
+const COLORS=['#ef8354','#6fa8dc','#9bcb7a','#f6c344','#c28bd6','#ef6f8a','#4fc1b5'];
+const NEED_MOVE=.6;
+
+let L,blocks=[],pillars=[];
+
+/*MODEL-BEGIN*/
+// =====================================================================================================
+// The model. Everything about where pieces are and how they hang together lives here, with no drawing.
+//
+//  - A block is made of square PIECES. A piece sits in one grid cell (x,y) and has an orientation r
+//    (quarter turns, clockwise on screen). Its "home" (hx,hy) is where it started; its local frame is the
+//    frame it had at home.
+//  - Every two pieces that were neighbours at home share a JOINT. The joint's broken edge is fixed in each
+//    piece's local frame (the side that faced the neighbour), so a broken edge can never wander.
+//    A joint is
+//      whole : both pieces still sit side by side exactly as at home (same orientation);
+//      hinge : torn 3/4 of the way. The two pieces still share one end of that edge (the PIN): a local
+//              corner of one coincides with the matching local corner of the other, like a door on one hinge;
+//      off   : torn right through, only slime strings hold them (at most one cell apart while pulled).
+//    Joints only ever get worse: whole -> hinge -> off.
+//  - Pieces joined by whole joints form a rigid CHUNK. A move is one transform applied to a set of whole
+//    chunks: a translation, or a quarter turn about a point. Nothing else ever moves a piece.
+//  - Every move is checked by one validator (evalMove): no overlaps, and every joint that crosses the moving
+//    set is still whole / still on its pin / still within string length, or it tears one step further.
+// =====================================================================================================
+const EXIT={x:1,y:0},DIRS=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+const DIRS8=DIRS.concat([{x:1,y:1},{x:1,y:-1},{x:-1,y:1},{x:-1,y:-1}]);
+const K=(x,y)=>x+','+y;
+let CID=0;
+const turnQ=(r,k)=>(((r||0)+k)%4+4)%4;
+function rotQ(v,k){let x=v.x,y=v.y;for(let i=0;i<turnQ(0,k||0);i++){const t=x;x=-y;y=t;}return{x,y};}
+const cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+const eq=(a,b)=>Math.abs(a.x-b.x)<1e-6&&Math.abs(a.y-b.y)<1e-6;
+const sameDir=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y;
+const inGrid=(x,y)=>x>=0&&y>=0&&x<L.W&&y<L.H;
+const inLane=(x,y)=>x>=L.W&&y===L.ey;           // the road behind the hole
+const isPillar=(x,y)=>pillars.some(p=>p.x===x&&p.y===y);
+const isWall=(x,y)=>!inGrid(x,y)&&!inLane(x,y);
+const diagOk=(q,d)=>!(d.x&&d.y)||!(isWall(q.x+d.x,q.y)&&isWall(q.x,q.y+d.y));
+function blockAt(x,y){for(const b of blocks){if(b.state!=='in')continue;const i=b.cells.findIndex(c=>c.x===x&&c.y===y);if(i>=0)return{b,i};}return null;}
+function cellFree(x,y,b){ // own cells count as free
+  if(inLane(x,y))return true;
+  if(!inGrid(x,y)||isPillar(x,y))return false;
+  const h=blockAt(x,y);return!h||h.b===b;
+}
+const pairKey=(a,b)=>a.id<b.id?a.id+'-'+b.id:b.id+'-'+a.id;
+const homeNb=(a,b)=>Math.abs(a.hx-b.hx)+Math.abs(a.hy-b.hy)===1;
+function newPiece(x,y){return{id:CID++,x,y,r:0,hx:x,hy:y,dx:x,dy:y,vx:0,vy:0,da:0,hold:false};}
+function initJoints(b){
+  b.joints=[];const c=b.cells;
+  for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++){if(!homeNb(c[i],c[j]))continue;
+    const a=c[i],z=c[j],d={x:z.hx-a.hx,y:z.hy-a.hy},p={x:-d.y,y:d.x};
+    const pin=s=>{const ca={x:(d.x+s*p.x)/2,y:(d.y+s*p.y)/2};return{ca,cb:{x:ca.x-d.x,y:ca.y-d.y}};};
+    b.joints.push({a,b:z,d,pins:[pin(1),pin(-1)],state:'whole',pin:-1,brk:null});}
+  syncBroken(b);
+}
+function syncBroken(b){b.broken=new Set(b.joints.filter(j=>j.state!=='whole').map(j=>pairKey(j.a,j.b)));}
+const wc=(P,c)=>{const R=rotQ(c,P.r);return{x:P.x+R.x,y:P.y+R.y};};   // a local corner on the board
+function jointOK(j,st,pin,PA,PB){
+  if(st==='whole')return PA.r===PB.r&&eq({x:PB.x-PA.x,y:PB.y-PA.y},rotQ(j.d,PA.r));
+  if(st==='hinge')return eq(wc(PA,j.pins[pin].ca),wc(PB,j.pins[pin].cb));
+  return cheb(PA,PB)<=2;
+}
+const jointsOf=(b,q)=>b.joints.filter(j=>j.a===q||j.b===q);
+// the pieces reachable from G over joints accepted by ok (default: whole joints = G's rigid chunk)
+function chunkOf(b,G,ok=j=>j.state==='whole'){
+  const seen=new Set([G]),st=[G];
+  while(st.length){const q=st.pop();for(const j of b.joints){if(!ok(j))continue;const o=j.a===q?j.b:j.b===q?j.a:null;if(o&&!seen.has(o)){seen.add(o);st.push(o);}}}
+  return seen;
+}
+// transforms: {t:{x,y}} or {H:{x,y},k,s} (k quarter turns about point H; a half turn also says which way, s=±1)
+function applyT(P,T){
+  if(T.t)return{x:P.x+T.t.x,y:P.y+T.t.y,r:P.r};
+  const v=rotQ({x:P.x-T.H.x,y:P.y-T.H.y},T.k);return{x:T.H.x+v.x,y:T.H.y+v.y,r:turnQ(P.r,T.k)};
+}
+const turnAngle=T=>T.t?0:(T.k===2?2*(T.s||1):T.k===3?-1:T.k)*Math.PI/2;
+// part of the way there (for drawing and for the sweep check): position plus the extra angle turned so far
+function partialT(P,T,f){
+  if(T.t)return{x:P.x+T.t.x*f,y:P.y+T.t.y*f,a:0};
+  const a=turnAngle(T)*f,c=Math.cos(a),s=Math.sin(a),vx=P.x-T.H.x,vy=P.y-T.H.y;
+  return{x:T.H.x+vx*c-vy*s,y:T.H.y+vx*s+vy*c,a};
+}
+const poseOf=q=>({x:q.x,y:q.y,r:q.r});
+const isInt=v=>Math.abs(v-Math.round(v))<1e-6;
+// a turning piece must not sweep through stone, walls or other blocks on its way
+function sweepOK(b,P0,T){
+  for(const f of[.25,.5,.75]){const pp=partialT(P0,T,f),a=P0.r*Math.PI/2+pp.a,c=Math.cos(a),s=Math.sin(a);
+    for(const[ox,oy]of[[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2],[.2,.2],[.2,-.2],[-.2,.2],[-.2,-.2]]){
+      const x=pp.x+ox*c-oy*s,y=pp.y+ox*s+oy*c;if(!cellFree(Math.floor(x+.5),Math.floor(y+.5),b))return false;}}
+  return true;
+}
+// check a move: groups [{M,T}] of pieces of block b, each set with its own transform (the first is the part you pull,
+// the others are pieces dragged along by it). Returns new poses, joint changes and a cost, or null.
+//   o.dir      : the way the finger pulls (a hinge only tears off when pulled another way than it was torn open)
+//   o.anyTear  : hinges may tear off whatever the direction (pieces shoved aside)
+//   o.forbid   : cells the moving pieces must not end in
+// Two pieces dragged along may end squeezed together into one cell (never more, never the pulled part itself).
+function evalGroups(b,groups,o={}){
+  const P=new Map(b.cells.map(q=>[q,poseOf(q)])),gi=new Map();
+  groups.forEach((g,i)=>{for(const q of g.M){if(gi.has(q))return;gi.set(q,i);P.set(q,applyT(P.get(q),g.T));}});
+  for(const g of groups)if(g.T.H)for(const q of g.M)if(!sweepOK(b,poseOf(q),g.T))return null;
+  const occ=new Map();let cost=0,squeezed=0;
+  for(const q of b.cells){const p=P.get(q),k=K(p.x,p.y);
+    if(gi.has(q)){cost++;if(!cellFree(p.x,p.y,b))return null;if(o.forbid&&o.forbid.has(k))return null;}
+    if(!isInt(p.x)||!isInt(p.y))return null;
+    const was=occ.get(k);if(was){if(was.length>1)return null;
+      const still=!gi.has(q)&&!gi.has(was[0]),dragged=gi.get(q)>0&&gi.get(was[0])>0;if(!still&&!dragged)return null;
+      if(dragged)squeezed++;was.push(q);}else occ.set(k,[q]);}
+  cost+=squeezed*12;const ch=[];
+  const turned=(a,z)=>{const ga=gi.has(a)?groups[gi.get(a)].T:null,gz=gi.has(z)?groups[gi.get(z)].T:null;return!!((ga&&ga.H)||(gz&&gz.H));};
+  for(const j of b.joints){const ga=gi.has(j.a)?gi.get(j.a):-1,gb=gi.has(j.b)?gi.get(j.b):-1;if(ga===gb)continue;
+    const PA=P.get(j.a),PB=P.get(j.b);
+    if(j.state==='whole'){if(jointOK(j,'whole',0,PA,PB))continue;let pin=-1;for(let p=0;p<2;p++)if(jointOK(j,'hinge',p,PA,PB))pin=p;
+      if(pin<0)return null;ch.push({j,to:'hinge',pin});cost+=10;continue;}
+    if(j.state==='hinge'){
+      if(jointOK(j,'hinge',j.pin,PA,PB)){if(turned(j.a,j.b))ch.push({j,to:'hinge',pin:j.pin,bend:true});continue;}
+      if(!(o.anyTear||!sameDir(o.dir,j.brk)))return null;      // pulled on the way it opened: the corner holds
+      if(cheb(PA,PB)>2)return null;ch.push({j,to:'off'});cost+=30;continue;}
+    if(cheb(PA,PB)>2)return null;
+  }
+  const M=new Set(gi.keys());
+  return{P,ch,cost,M,T:groups[0].T,groups};
+}
+const evalMove=(b,M,T,o={})=>evalGroups(b,[{M,T}],o);
+function applyMove(b,mv,dir){
+  for(const q of mv.M){const p=mv.P.get(q);q.x=p.x;q.y=p.y;q.r=p.r;}
+  for(const c of mv.ch){c.j.state=c.to;if(c.to==='hinge'){c.j.pin=c.pin;if(dir)c.j.brk={x:dir.x,y:dir.y};}else c.j.pin=-1;}
+  if(mv.ch.length)b.deformed=true;
+  syncBroken(b);
+}
+// the moves a pull on piece G can make (the part that is pulled; what it drags along is worked out afterwards)
+function moveCands(b,G){
+  const K0=chunkOf(b,G),out=[];
+  // split G's chunk at one of its whole joints: the part with G turns a quarter about either end of that edge
+  for(const j of b.joints){if(j.state!=='whole'||!K0.has(j.a))continue;
+    const side=chunkOf(b,G,x=>x.state==='whole'&&x!==j);if(side.has(j.a)&&side.has(j.b))continue;
+    for(let p=0;p<2;p++){const H=wc(j.a,j.pins[p].ca);for(const k of[1,3])out.push({M:side,T:{H,k}});}}
+  // turn the whole chunk on about a hinge it hangs on
+  for(const j of b.joints){if(j.state!=='hinge')continue;const ia=K0.has(j.a),ib=K0.has(j.b);if(ia===ib)continue;
+    const H=wc(j.a,j.pins[j.pin].ca);for(const k of[1,3])out.push({M:K0,T:{H,k}});}
+  // or drag the chunk (tearing hinges off, stretching strings)
+  for(const t of DIRS8)out.push({M:K0,T:{t}});
+  // or pull the grabbed piece alone out of its chunk: then it pulls on its neighbours at several places at once
+  if(K0.size>1)for(const t of DIRS8)out.push({M:new Set([G]),T:{t}});
+  return out;
+}
+// where else does a pull act? Every joint the pulled part would leave broken beyond what is allowed drags the piece
+// on its other side along, so that it hangs on that joint's corner: shifted, or turned a quarter / half about a point.
+function followers(b,core,o){
+  const P0=new Map(b.cells.map(q=>[q,poseOf(q)]));for(const q of core.M)P0.set(q,applyT(P0.get(q),core.T));
+  const need=new Map();   // outside chunk (by a representative) -> joints to fix
+  for(const j of b.joints){const ia=core.M.has(j.a),ib=core.M.has(j.b);if(ia===ib)continue;
+    const PA=P0.get(j.a),PB=P0.get(j.b);let ok;
+    if(j.state==='whole')ok=jointOK(j,'hinge',0,PA,PB)||jointOK(j,'hinge',1,PA,PB);
+    else if(j.state==='hinge')ok=jointOK(j,'hinge',j.pin,PA,PB)||((o.anyTear||!sameDir(o.dir,j.brk))&&cheb(PA,PB)<=2);
+    else ok=cheb(PA,PB)<=2;
+    if(ok)continue;
+    const out=ia?j.b:j.a,S=chunkOf(b,out,x=>x.state==='whole'&&!core.M.has(x.a)&&!core.M.has(x.b));
+    const key=[...S].map(q=>q.id).sort().join(',');if(!need.has(key))need.set(key,{S,js:[]});need.get(key).js.push(j);}
+  if(!need.size)return[];
+  const opts=[];
+  for(const{S,js}of need.values()){const list=[],seen=new Set();
+    for(const j of js){const inA=core.M.has(j.a),cp=inA?j.a:j.b,sp=inA?j.b:j.a;
+      for(const p of j.state==='hinge'?[j.pin]:[0,1]){
+        const tgt=wc(P0.get(cp),inA?j.pins[p].ca:j.pins[p].cb),cur=wc(sp,inA?j.pins[p].cb:j.pins[p].ca);
+        const Ts=[{t:{x:tgt.x-cur.x,y:tgt.y-cur.y}}];
+        // a turn by k about H takes the corner there: (1-R)H = tgt - R*cur
+        for(const k of[1,3,2]){const R=rotQ(cur,k),rx=tgt.x-R.x,ry=tgt.y-R.y;let H;
+          if(k===2)H={x:rx/2,y:ry/2};else if(k===1)H={x:(rx-ry)/2,y:(rx+ry)/2};else H={x:(rx+ry)/2,y:(ry-rx)/2};
+          if(k===2){Ts.push({H,k,s:1});Ts.push({H,k,s:-1});}else Ts.push({H,k});}
+        for(const T of Ts){if(T.t&&(!isInt(T.t.x)||!isInt(T.t.y)||(!T.t.x&&!T.t.y)))continue;
+          // a piece that is dragged along gets pulled somewhere; just spinning on the spot is not being dragged
+          if(T.H&&S.size===1&&eq(T.H,sp))continue;
+          const id=JSON.stringify(T);if(seen.has(id))continue;seen.add(id);list.push({M:S,T});}}}
+    opts.push(list);}
+  // every combination of one option per dragged chunk (few chunks, few options)
+  let combos=[[]];for(const l of opts){const nx=[];for(const c of combos)for(const x of l)nx.push(c.concat([x]));combos=nx;if(combos.length>400)break;}
+  return combos;
+}
+// the gentlest move that brings the grabbed piece closer to the finger
+function planTear(b,G,goal,dir){
+  const dg=p=>Math.hypot(p.x-goal.x,p.y-goal.y),d0=dg(G);let best=null;
+  const consider=(mv,c)=>{if(!mv)return;const g=mv.P.get(G),dd=dg(g);if(dd>d0-.3)return;
+    const cost=mv.cost+dd*2+(c.T.H?-.3:0);if(!best||cost<best.cost)best={...mv,cost,G};};
+  for(const c of moveCands(b,G)){
+    if(c.T.t&&c.M.size===b.cells.length)continue;              // moving everything rigidly is a glide, not ours
+    const mv=evalGroups(b,[c],{dir});
+    if(mv){consider(mv,c);continue;}
+    for(const fol of followers(b,c,{dir}))consider(evalGroups(b,[c,...fol],{dir}),c);}
+  return best;
+}
+const stepOf=(b,mv)=>({b,parts:mv.groups.map(g=>{const M=[...g.M];return{M,T:g.T,before:new Map(M.map(q=>[q,poseOf(q)])),after:new Map(M.map(q=>[q,mv.P.get(q)]))};}),ch:mv.ch});
+// shove b by d into another block: whatever is in the way is pushed out of those cells with the same kind of moves
+// (applies the moves; the caller snapshots for a dry run)
+function evadeSteps(b,d){
+  for(const q of b.cells){const x=q.x+d.x,y=q.y+d.y;if(inLane(x,y))continue;if(!inGrid(x,y)||isPillar(x,y)||!diagOk(q,d))return null;}
+  const want=new Set(b.cells.map(q=>K(q.x+d.x,q.y+d.y)));
+  const hit=[...new Set(b.cells.map(q=>blockAt(q.x+d.x,q.y+d.y)).filter(h=>h&&h.b!==b).map(h=>h.b))];
+  if(!hit.length)return null;
+  const steps=[];
+  for(const o of hit){
+    for(let n=0;n<14;n++){const R=o.cells.find(q=>want.has(K(q.x,q.y)));if(!R)break;
+      const goal={x:R.x+d.x*2,y:R.y+d.y*2};let best=null;
+      for(const c of moveCands(o,R)){const mv=evalMove(o,c.M,c.T,{dir:d,forbid:want,anyTear:true});if(!mv)continue;
+        const g=mv.P.get(R);const cost=mv.cost+Math.hypot(g.x-goal.x,g.y-goal.y);
+        if(!best||cost<best.cost)best={...mv,cost};}
+      if(!best)return null;
+      steps.push(stepOf(o,best));applyMove(o,best,d);}
+    if(o.cells.some(q=>want.has(K(q.x,q.y))))return null;}
+  const mv=evalMove(b,new Set(b.cells),{t:d});if(!mv)return null;
+  steps.push(stepOf(b,mv));applyMove(b,mv);
+  return{steps,hit};
+}
+// the strings are elastic: a piece torn right off is pulled back beside its partner (never diagonally), and a
+// loose single piece turns so that its broken edge faces the one it hangs on. Applies the moves.
+// how far the loose pieces are from lying snugly beside their partners (relaxing may only ever lower this)
+const slack=b=>b.joints.reduce((s,j)=>j.state!=='off'||Math.abs(j.a.x-j.b.x)+Math.abs(j.a.y-j.b.y)===1?s:s+1+.1*Math.hypot(j.a.x-j.b.x,j.a.y-j.b.y),0);
+function relaxSteps(b){
+  const steps=[];
+  for(let it=0;it<8;it++){let did=false;
+    for(const j of b.joints){if(j.state!=='off')continue;const A=j.a,B=j.b;if(Math.abs(A.x-B.x)+Math.abs(A.y-B.y)===1)continue;
+      const gA=chunkOf(b,A,x=>x.state!=='off'),gB=chunkOf(b,B,x=>x.state!=='off');
+      const order=gA.size<=gB.size?[[A,B,gA],[B,A,gB]]:[[B,A,gB],[A,B,gA]];let best=null;
+      for(const[m,p,g]of order){
+        for(const d of DIRS){const t={x:p.x+d.x-m.x,y:p.y+d.y-m.y};if(!t.x&&!t.y)continue;const mv=evalMove(b,g,{t});if(!mv)continue;
+          // only pulls that leave the block snugger overall: a piece hanging on two partners must not hop to and fro
+          const s0=slack(b),saved=[...mv.M].map(q=>[q,q.x,q.y]);for(const[q]of saved){const P=mv.P.get(q);q.x=P.x;q.y=P.y;}
+          const s1=slack(b);for(const[q,x,y]of saved){q.x=x;q.y=y;}if(s1>=s0-1e-9)continue;
+          const cost=mv.cost+Math.hypot(t.x,t.y);if(!best||cost<best.cost)best={...mv,cost};}
+        if(best)break;}
+      if(best){steps.push(stepOf(b,best));applyMove(b,best);did=true;break;}}
+    if(!did)break;}
+  for(const q of b.cells){const js=jointsOf(b,q);if(js.length!==1||js[0].state!=='off')continue;
+    const j=js[0],p=j.a===q?j.b:j.a,D={x:p.x-q.x,y:p.y-q.y};if(Math.abs(D.x)+Math.abs(D.y)!==1)continue;
+    const n=j.a===q?j.d:{x:-j.d.x,y:-j.d.y};if(eq(rotQ(n,q.r),D))continue;
+    for(const k of[1,3,2])if(eq(rotQ(n,turnQ(q.r,k)),D)){const mv=evalMove(b,new Set([q]),{H:{x:q.x,y:q.y},k});
+      if(mv){steps.push(stepOf(b,mv));applyMove(b,mv);}break;}}
+  return steps;
+}
+// leaving through the hole: the front piece in the lane is pulled on and the rest follows it through, like a chain
+function chainPull(o,M,t){
+  const nb=q=>o.cells.filter(r=>r!==q&&homeNb(q,r)&&o.joints.some(j=>(j.a===q&&j.b===r)||(j.a===r&&j.b===q)));
+  const old=new Map(o.cells.map(q=>[q,{x:q.x,y:q.y}])),pos=new Map(o.cells.map(q=>[q,{x:q.x,y:q.y}]));
+  const taken=(x,y,self)=>{for(const[q,p]of pos)if(q!==self&&p.x===x&&p.y===y)return true;return false;};
+  const blocked=(x,y,self)=>!cellFree(x,y,o)||taken(x,y,self);
+  if(blocked(t.x,t.y,M))return null;
+  pos.set(M,{x:t.x,y:t.y});const placed=new Set([M]),qu=[M];
+  while(qu.length){const Ld=qu.shift();
+    for(const N of nb(Ld)){if(placed.has(N))continue;placed.add(N);qu.push(N);
+      const fixed=nb(N).filter(r=>placed.has(r)),ok=p=>fixed.every(r=>cheb(p,pos.get(r))<=1),cur=pos.get(N);
+      if(ok(cur))continue;
+      const lp=pos.get(Ld),lo=old.get(Ld),dL={x:lp.x-lo.x,y:lp.y-lo.y};let best=null;
+      for(let x=cur.x-2;x<=cur.x+2;x++)for(let y=cur.y-2;y<=cur.y+2;y++){const p={x,y};if(!ok(p)||blocked(x,y,N))continue;
+        let s=Math.hypot(x-cur.x,y-cur.y);if(x===cur.x+dL.x&&y===cur.y+dL.y)s-=10;if(!best||s<best.s)best={p,s};}
+      if(!best)return null;pos.set(N,best.p);}}
+  return pos;
+}
+// after the hole has squeezed a block anyhow: what is still whole stays whole, else hinge if a pin still meets, else off
+function reclassify(b){
+  for(const j of b.joints){const A=j.a,B=j.b;
+    if(j.state==='whole'&&jointOK(j,'whole',0,A,B))continue;
+    let pin=-1;if(j.state!=='off'){if(j.state==='hinge'&&jointOK(j,'hinge',j.pin,A,B))pin=j.pin;else for(let p=0;p<2;p++)if(jointOK(j,'hinge',p,A,B))pin=p;}
+    if(pin>=0){j.state='hinge';j.pin=pin;}else{j.state='off';j.pin=-1;}}
+  syncBroken(b);
+}
+// rigid move of the whole shape
+function straightAxis(cells){
+  if(cells.length<2)return null;const xs=new Set(cells.map(q=>q.x)),ys=new Set(cells.map(q=>q.y));
+  if(ys.size===1){const a=cells.map(q=>q.x).sort((p,q)=>p-q);if(a[a.length-1]-a[0]===cells.length-1)return'h';}
+  if(xs.size===1){const a=cells.map(q=>q.y).sort((p,q)=>p-q);if(a[a.length-1]-a[0]===cells.length-1)return'v';}
+  return null;
+}
+function planRigid(b,d){
+  if(!b.cells.every(q=>cellFree(q.x+d.x,q.y+d.y,b)&&diagOk(q,d)))return null;
+  const ax=straightAxis(b.cells);
+  return{type:'rigid',d,force:!((ax==='h'&&d.y===0)||(ax==='v'&&d.x===0))};
+}
+// push: other blocks in the way are shoved along rigidly (a chain of up to 5)
+function planPush(b,d){
+  const movers=new Set([b]),qu=[b];
+  while(qu.length){const m=qu.shift();
+    for(const q of m.cells){const x=q.x+d.x,y=q.y+d.y;
+      if(inLane(x,y))continue;
+      if(!inGrid(x,y)||isPillar(x,y)||!diagOk(q,d))return null;
+      const h=blockAt(x,y);
+      if(h&&!movers.has(h.b)){if(movers.size>=6)return null;movers.add(h.b);qu.push(h.b);}}}
+  return movers.size>1?{type:'push',d,movers:[...movers],force:true}:null;
+}
+function snapAll(){return blocks.map(b=>({b,ps:b.cells.map(q=>({q,x:q.x,y:q.y,r:q.r})),js:b.joints.map(j=>({j,state:j.state,pin:j.pin,brk:j.brk})),def:b.deformed}));}
+function restoreAll(s){for(const t of s){for(const u of t.ps){u.q.x=u.x;u.q.y=u.y;u.q.r=u.r;}for(const u of t.js){u.j.state=u.state;u.j.pin=u.pin;u.j.brk=u.brk;}t.b.deformed=t.def;syncBroken(t.b);}}
+// independent check of the whole board (used by the tests): recomputes everything from positions and orientations
+function checkAll(){
+  const errs=[],occ=new Map();
+  for(const b of blocks){if(b.state!=='in')continue;
+    for(const q of b.cells){if(!(q.r>=0&&q.r<4&&Number.isInteger(q.r)))errs.push('bad r');
+      if(inLane(q.x,q.y))continue;
+      if(!inGrid(q.x,q.y)||isPillar(q.x,q.y))errs.push('in wall '+q.id);
+      const k=K(q.x,q.y),o=occ.get(k);if(o&&(o.b!==b||o.n>1))errs.push('overlap '+k);if(o)o.n++;else occ.set(k,{b,n:1});}
+    for(const j of b.joints){const A=j.a,B=j.b,corner=(Q,c)=>{const R=rotQ(c,Q.r);return{x:Q.x+R.x,y:Q.y+R.y};};
+      const m0=eq(corner(A,j.pins[0].ca),corner(B,j.pins[0].cb)),m1=eq(corner(A,j.pins[1].ca),corner(B,j.pins[1].cb));
+      if(j.state==='whole'&&!(m0&&m1&&A.r===B.r))errs.push('whole joint apart '+pairKey(A,B));
+      if(j.state==='hinge'&&!(j.pin===0?m0:m1))errs.push('hinge off its pin '+pairKey(A,B));
+      if(j.state==='off'&&cheb(A,B)>2)errs.push('strings overstretched '+pairKey(A,B));}}
+  return errs;
+}
+
+// ---------- endless levels: built from the level number, so level n is always the same ----------
+// The board grows with the level number; stones never sit on the way out and never close off a pocket;
+// traps come in from level 8 on, one new kind every two levels.
+function genLevel(n){
+  let s=(Math.imul(n+7,2654435761)>>>0)||1;
+  const R=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;},RI=k=>Math.floor(R()*k);
+  const N=n<12?6:n<20?7:n<32?8:9,W=N,H=N,ey=1+RI(H-2);
+  for(let attempt=0;attempt<80;attempt++){
+    const occ=new Set(),pil=[],blocks=[];
+    const free=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!occ.has(x+','+y);
+    const np=Math.min(1+Math.floor(n/3),Math.floor(W*H*.1));
+    for(let t=0;t<200&&pil.length<np;t++){const x=RI(W),y=RI(H);
+      if((y===ey&&x>=W-3)||!free(x,y))continue;occ.add(x+','+y);pil.push([x,y]);}
+    let pocket=false;
+    for(let x=0;x<W;x++)for(let y=0;y<H;y++){if(occ.has(x+','+y))continue;let k=0;
+      for(const d of DIRS)if(free(x+d.x,y+d.y)||(x+d.x===W&&y+d.y===ey))k++;if(k<2)pocket=true;}
+    if(pocket)continue;
+    // traps: a hammer on the rim, a hammer on a stone that hits left and right (or up and down), a floor saw in a
+    // groove, spikes. Each new kind first shows up alone.
+    const hz=[],zone=new Set();
+    const kinds=['hammer','saw','post','spikes'].filter((k,i)=>n>=7+2*i),intro={7:'hammer',9:'saw',11:'post',13:'spikes'}[n];
+    const want=[];if(intro)want.push(intro);const nt=n<7?0:n<15?1:n<26?2:3;while(want.length<nt)want.push(kinds[RI(kinds.length)]);
+    const okCell=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!occ.has(x+','+y)&&!(x===W-1&&y===ey)&&!zone.has(x+','+y);
+    for(const k of want)for(let t=0;t<150;t++){
+      if(k==='hammer'){const side=RI(4);let x,y,d;
+        if(side===0){x=-1;y=RI(H);d=[1,0];}else if(side===1){x=W;y=RI(H);d=[-1,0];if(Math.abs(y-ey)<1)continue;}
+        else if(side===2){x=RI(W);y=-1;d=[0,1];}else{x=RI(W);y=H;d=[0,-1];}
+        if(!okCell(x+d[0],y+d[1]))continue;hz.push({k,x,y,d:[d],ph:-1.5-R()*1.5});zone.add((x+d[0])+','+(y+d[1]));break;}
+      if(k==='post'){if(!pil.length)break;const pp=pil[RI(pil.length)],ds=R()<.5?[[-1,0],[1,0]]:[[0,-1],[0,1]];
+        if(hz.some(h=>h.k==='post'&&h.x===pp[0]&&h.y===pp[1])||!ds.every(d=>okCell(pp[0]+d[0],pp[1]+d[1])))continue;
+        hz.push({k,x:pp[0],y:pp[1],d:ds,ph:-1-R()*1.5});ds.forEach(d=>zone.add((pp[0]+d[0])+','+(pp[1]+d[1])));break;}
+      if(k==='spikes'){const x=RI(W),y=RI(H);if(!okCell(x,y))continue;hz.push({k,x,y,ph:-1-R()*2});zone.add(x+','+y);break;}
+      if(k==='saw'){R();const axis='h',L2=axis==='h'?W:H,at=1+RI((axis==='h'?H:W)-1),len=Math.min(L2,3+RI(L2-2)),from=RI(L2-len+1);
+        if(hz.some(h=>h.k==='saw'&&h.axis===axis&&Math.abs(h.at-at)<2))continue;hz.push({k,axis,at,from,to:from+len,ph:R()});break;}}
+    const crossesSaw=cells=>hz.some(h=>h.k==='saw'&&cells.some(a=>cells.some(b=>h.axis==='h'
+      ?a[0]===b[0]&&a[1]===h.at-1&&b[1]===h.at&&a[0]>=h.from&&a[0]<h.to:a[1]===b[1]&&a[0]===h.at-1&&b[0]===h.at&&a[1]>=h.from&&a[1]<h.to)));
+    const nb=Math.min(3+Math.floor(n/3),Math.floor(W*H/5)),maxLen=Math.min(5,N-2,2+Math.floor(n/6));
+    const room=(W*H-pil.length)*.45;let used=0;
+    for(let t=0;t<500&&blocks.length<nb;t++){
+      const len=2+RI(maxLen-1),hz=R()<.5,x=RI(W),y=RI(H),cells=[];
+      if(used+len>room)continue;
+      for(let k=0;k<len;k++)cells.push(hz?[x+k,y]:[x,y+k]);
+      if(len>=3&&R()<.25){const e=cells[len-1];cells[len-1]=hz?[e[0]-1,e[1]+(R()<.5?1:-1)]:[e[0]+(R()<.5?1:-1),e[1]-1];}  // an L now and then
+      if(cells.some(c=>!free(c[0],c[1])||(c[0]===W-1&&c[1]===ey)||zone.has(c[0]+','+c[1]))||crossesSaw(cells))continue;
+      cells.forEach(c=>occ.add(c[0]+','+c[1]));blocks.push(cells);used+=len;}
+    if(blocks.length<Math.min(3,nb))continue;
+    return{name:'Level '+(n+1),W,H,ey,pillars:pil,blocks,hazards:hz,gen:true};}
+  return{name:'Level '+(n+1),W:6,H:6,ey:2,pillars:[],blocks:[[[0,2],[1,2]],[[3,0],[3,1]]],hazards:[],gen:true};
+}
+const levelDef=n=>n<LEVELS.length?LEVELS[n]:genLevel(n);
+// the cells a trap hits: a hammer the cell next to its mount in each of its directions, spikes their own cell
+function hazardCells(h){if(h.k==='spikes')return[{x:h.x,y:h.y}];if(h.k==='saw')return[];return h.d.map(d=>({x:h.x+d[0],y:h.y+d[1]}));}
+// a floor saw at position pos along its groove cuts every link between two pieces that crosses the groove right there
+function sawCuts(sw,pos){const out=[];
+  for(const b of blocks){if(b.state!=='in')continue;
+    for(const j of b.joints){const A=j.a,B=j.b,ua=(sw.axis==='h'?A.y:A.x)+.5-sw.at,ub=(sw.axis==='h'?B.y:B.x)+.5-sw.at;
+      if(ua*ub>=0)continue;const f=ua/(ua-ub),along=(sw.axis==='h'?A.x+(B.x-A.x)*f:A.y+(B.y-A.y)*f)+.5;
+      if(along>=sw.from&&along<=sw.to&&Math.abs(along-pos)<.42)out.push({b,j});}}
+  return out;}
+// a hammer blow: every piece in the cell is flattened and torn from all its neighbours (the strings stay)
+function crushAt(x,y,spare){const hit=[];
+  for(const b of blocks){if(b.state!=='in')continue;
+    for(const q of b.cells){if(q.x!==x||q.y!==y||q.crushed)continue;
+      if(spare&&spare(b))continue;
+      q.crushed=true;hit.push({b,q});
+      for(const j of b.joints)if((j.a===q||j.b===q)&&j.state!=='off'){j.state='off';j.pin=-1;}}
+    syncBroken(b);}
+  return hit;}
+// the axe: cut one joint; if that leaves two separate bunches, the second one is handed back to become its own slime.
+// false: refused, because two pieces squeezed into one cell would end up in two different slimes
+function cutJoint(b,j){
+  const rest=b.joints.filter(x=>x!==j),seen=new Set([b.cells[0]]),st=[b.cells[0]];
+  while(st.length){const q=st.pop();for(const k of rest){const o=k.a===q?k.b:k.b===q?k.a:null;if(o&&!seen.has(o)){seen.add(o);st.push(o);}}}
+  if(seen.size<b.cells.length&&b.cells.some(q=>!seen.has(q)&&b.cells.some(r=>seen.has(r)&&r.x===q.x&&r.y===q.y)))return false;
+  b.joints=rest;syncBroken(b);
+  if(seen.size===b.cells.length)return null;
+  const cells=b.cells.filter(q=>!seen.has(q)),joints=b.joints.filter(k=>!seen.has(k.a));
+  b.cells=b.cells.filter(q=>seen.has(q));b.joints=b.joints.filter(k=>seen.has(k.a));syncBroken(b);
+  return{cells,joints};}
+/*MODEL-END*/
+
+const C=document.getElementById('c');let X=C.getContext('2d');
+const SHC=document.createElement('canvas'),SHX=SHC.getContext('2d');   // all block shadows, drawn once and laid down see-through
+let DPR=1,VW=0,VH=0,cs=40,ox=0,oy=0;
+let lvlIdx=0,stats,tray=[],parts=[],pops=[],shake=0,busy=0,drag=null,won=false;
+
+// ---------- audio ----------
+let AC=null;
+let MASTER=null,muted=false;
+function master(a){if(!MASTER){MASTER=a.createGain();MASTER.connect(a.destination);}MASTER.gain.value=muted?0:1;return MASTER;}
+function setMuted(m){muted=!!m;if(MASTER)MASTER.gain.value=muted?0:1;}
+function ac(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}return AC;}
+function tone(f0,f1,dur,type,vol){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(master(a));o.start(t);o.stop(t+dur+.02);}
+function noise(dur,vol,hp){const a=ac();if(!a)return;const n=Math.floor(a.sampleRate*dur),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=buf;f.type='highpass';f.frequency.value=hp||800;g.gain.value=vol;s.connect(f).connect(g).connect(master(a));s.start();}
+const SFX={
+ slide:()=>tone(480,440,.04,'triangle',.035),
+ shove:()=>tone(300,220,.07,'triangle',.09),
+ nope:()=>tone(160,120,.08,'square',.04),
+ press:()=>{noise(.06,.3,1500);tone(170,70,.14,'sine',.25);},
+ knack:(i)=>{noise(.05,.35,1200+i*200);tone(1000+i*180,1500+i*180,.08,'square',.035);},
+ pop:()=>tone(300,900,.1,'sine',.2),
+ wrap:()=>{tone(400,800,.15,'triangle',.12);setTimeout(()=>tone(600,1200,.15,'triangle',.12),110);},
+ // voices: a buzzy source through three vowel formants ("aah"), with breath noise, a shaky pitch and, for a roar,
+ // a growl. Each block has its own pitch.
+ voice:(f,delay,len,o)=>setTimeout(()=>{const a=ac();if(!a)return;const t=a.currentTime,g=a.createGain(),out=a.createGain();
+   const src=a.createOscillator(),vib=a.createOscillator(),vg=a.createGain(),jit=a.createOscillator(),jg=a.createGain();
+   src.type='sawtooth';const f0=f*(o.pitch||1);
+   src.frequency.setValueAtTime(f0*.9,t);src.frequency.linearRampToValueAtTime(f0*(o.rise||1.5),t+len*.25);src.frequency.linearRampToValueAtTime(f0*(o.fall||1.1),t+len);
+   vib.frequency.value=o.vib||6.5;vg.gain.value=f0*.05;vib.connect(vg).connect(src.frequency);
+   jit.type='square';jit.frequency.value=23;jg.gain.value=f0*.02;jit.connect(jg).connect(src.frequency);
+   let s=src;
+   if(o.growl){const ws=a.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*4);}ws.curve=c;src.connect(ws);s=ws;}
+   const fm=[[o.vowel?o.vowel[0]:820,9,1],[o.vowel?o.vowel[1]:1200,10,.7],[2850,12,.35]];
+   for(const[fr,q,amp]of fm){const bp=a.createBiquadFilter(),ga=a.createGain();bp.type='bandpass';bp.frequency.value=fr;bp.Q.value=q;ga.gain.value=amp;s.connect(bp).connect(ga).connect(g);}
+   // breath
+   const n=Math.floor(a.sampleRate*len),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+   const ns=a.createBufferSource(),nf=a.createBiquadFilter(),ng=a.createGain();ns.buffer=buf;nf.type='bandpass';nf.frequency.value=1600;nf.Q.value=.8;ng.gain.value=o.breath||.25;
+   ns.connect(nf).connect(ng).connect(g);
+   const v=o.vol||.5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.04);g.gain.setValueAtTime(v,t+len*.6);g.gain.exponentialRampToValueAtTime(.001,t+len);
+   g.connect(out).connect(master(a));
+   for(const x of[src,vib,jit,ns]){x.start(t);x.stop(t+len+.05);}},delay||0),
+ scream:(f,delay=0,len=.55)=>SFX.voice(f*1.6,delay,len,{rise:1.6,fall:1.2,vib:7}),
+ roar:(f,delay=0)=>SFX.voice(f*.75,delay,.7,{rise:1.25,fall:.9,vib:9,growl:true,vowel:[700,1100],breath:.4,vol:.45}),
+ eek:(f,delay=0)=>SFX.voice(f*2.1,delay,.22,{rise:1.3,fall:.9,vib:11,vowel:[500,1700],vol:.35}),
+ whimper:(f,delay=0)=>SFX.voice(f*1.8,delay,.35,{rise:1.1,fall:.85,vib:12,vowel:[450,1900],breath:.35,vol:.3}),
+ coin:()=>{tone(988,988,.06,'square',.04);setTimeout(()=>tone(1319,1319,.12,'square',.04),60);},
+ slam:()=>{noise(.2,.7,150);tone(120,38,.32,'sine',.55);},
+ clang:()=>{tone(1500,1400,.3,'triangle',.12);tone(2250,2150,.22,'sine',.06);},
+ chop:()=>{noise(.07,.55,2600);tone(700,180,.12,'square',.06);},
+ crumble:()=>{noise(.35,.5,280);tone(150,55,.28,'sine',.3);},
+ plunge:()=>{tone(180,950,.4,'sine',.16);noise(.28,.22,900);},
+ buy:()=>{tone(660,660,.07,'triangle',.1);setTimeout(()=>tone(990,990,.14,'triangle',.1),70);},
+ tick:()=>tone(880,880,.05,'sine',.06),
+ creak:()=>{tone(70,52,.38,'sawtooth',.045);noise(.3,.05,2400);},
+ shing:()=>{noise(.12,.35,3200);tone(2400,1900,.16,'triangle',.05);},
+ win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,f*1.01,.18,'triangle',.12),i*95))
+};
+// recorded voices (CC0, "Goofy Sounds for Scary Monsters" by Christopher Hahn / Stormyman): every block gets one of
+// five voices. They load on the first touch; until then the synthetic voices above stand in.
+const VOICES=['slime','rat','bat','clown','witch'],KINDS=['laughing','scared','hurt','anger','dyeing'],SAMPLES={};let samplesAsked=false;
+function loadSamples(){const a=ac();if(!a||samplesAsked)return;samplesAsked=true;
+  for(const v of VOICES)for(const k of KINDS)fetch('sfx/'+v+'-'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(x=>a.decodeAudioData(x)).then(d=>{SAMPLES[v+'-'+k]=d;}).catch(()=>{});}
+// one voice per block at a time: a new cry cuts the last one off
+function say(b,kind,fallback,o={}){const a=ac(),d=SAMPLES[VOICES[b.id%VOICES.length]+'-'+kind];
+  if(!a||!d){fallback();return;}
+  setTimeout(()=>{if(b.say)try{b.say.g.gain.setTargetAtTime(0,a.currentTime,.03);b.say.s.stop(a.currentTime+.1);}catch(e){}
+    const s=a.createBufferSource(),g=a.createGain();s.buffer=d;s.playbackRate.value=(o.rate||1)*(.94+Math.random()*.12);g.gain.value=o.vol||.9;
+    s.connect(g).connect(master(a));s.start();b.say={s,g};},o.delay||0);}
+function buzz(ms){try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(ms);}catch(e){}}
+
+// ---------- platform: CrazyGames / Poki / local ----------
+// The build script sets window.__TARGET__ ('crazygames', 'poki', 'demo' or nothing = local) and window.__ADS__.
+// Without the portal's SDK everything here quietly does nothing.
+const TARGET=window.__TARGET__||'local',ADS=!!window.__ADS__;
+let CG=null,POKI=null,playing=false,adBusy=false,touched=false;
+const platform={
+  async init(){
+    try{if(TARGET==='crazygames'&&window.CrazyGames&&CrazyGames.SDK){await CrazyGames.SDK.init();CG=CrazyGames.SDK;
+        try{CG.game.loadingStart();}catch(e){}
+        const st=()=>{try{setMuted(CG.game.settings.muteAudio);}catch(e){}};st();try{CG.game.addSettingsChangeListener(st);}catch(e){}}
+      if(TARGET==='poki'&&window.PokiSDK){await PokiSDK.init();POKI=PokiSDK;}}catch(e){CG=null;}
+    // gameplayStart is sent after loadingStop (see the start-up below), not here
+  },
+  loaded(){try{if(CG)CG.game.loadingStop();if(POKI)POKI.gameLoadingFinished();}catch(e){}},
+  start(){if(playing)return;playing=true;try{if(CG)CG.game.gameplayStart();if(POKI)POKI.gameplayStart();}catch(e){}},
+  stop(){if(!playing)return;playing=false;try{if(CG)CG.game.gameplayStop();if(POKI)POKI.gameplayStop();}catch(e){}},
+  happy(){try{if(CG)CG.game.happytime();}catch(e){}},
+  // a break between levels (only in builds with ads; how often one really plays is up to the portal)
+  breakThen(go){
+    if(!ADS){go();return;}
+    if(adBusy)return;adBusy=true;const btns=[...document.querySelectorAll('#win button,#hud button,#tools button,#shop button')];btns.forEach(b=>b.disabled=true);
+    let done=false;const muted0=muted;
+    const fin=()=>{if(done)return;done=true;adBusy=false;btns.forEach(b=>b.disabled=false);
+      let m=muted0;try{if(CG)m=!!CG.game.settings.muteAudio;}catch(e){}setMuted(m);go();};
+    try{
+      if(CG){CG.ad.requestAd('midgame',{adStarted:()=>setMuted(true),adFinished:fin,adError:fin});return;}
+      if(POKI){setMuted(true);POKI.commercialBreak().then(fin,fin);return;}
+    }catch(e){}
+    fin();
+  },
+  save(k,v){try{if(CG&&CG.data){CG.data.setItem(k,v);return;}}catch(e){}try{localStorage.setItem(k,v);}catch(e){}},
+  load(k){try{if(CG&&CG.data){const v=CG.data.getItem(k);if(v!=null)return v;}}catch(e){}try{return localStorage.getItem(k);}catch(e){return null;}}
+};
+
+// ---------- state ----------
+function makeBlock(cells,k){
+  const b={id:k,color:COLORS[k%COLORS.length],state:'in',deformed:false,squeezed:false,wrapped:{},strain:null,pre:null,
+    cells:cells.map(c=>newPiece(c[0],c[1])),anim:null,
+    voice:240+k*37+Math.random()*30,blinkT:1+Math.random()*3,reactT:0,lookAt:null,wander:{x:0,y:0,t:0}};
+  initJoints(b);placeFace(b);return b;
+}
+// the face lives on one piece and only moves (in one jump) once a move is over: to the middle of the biggest
+// whole chunk – and if its piece is still in a chunk that big, it stays where it is
+function placeFace(b){
+  let best=null;
+  const live=b.cells.filter(q=>!q.crushed),pool=live.length?live:b.cells;
+  for(const q of pool){const ch=chunkOf(b,q);if(!best||ch.size>best.size)best=ch;}
+  if(b.faceQ&&pool.includes(b.faceQ)&&chunkOf(b,b.faceQ).size===best.size)return;
+  const m=[...best],cx=m.reduce((s,q)=>s+q.x,0)/m.length,cy=m.reduce((s,q)=>s+q.y,0)/m.length;
+  // nearest the middle; on a tie, the one closest to where the face was, so it travels as little as possible
+  const o=b.faceQ&&b.cells.includes(b.faceQ)?b.faceQ:{x:cx,y:cy},sc=q=>Math.hypot(q.x-cx,q.y-cy)*10+Math.hypot(q.x-o.x,q.y-o.y)*.01;
+  b.faceQ=m.reduce((a,q)=>sc(q)<sc(a)?q:a,m[0]);
+}
+// ---------- save game: level reached, coins, tools, music on/off ----------
+const SAVE={level:0,coins:0,tools:{axe:1,pick:0,plunger:1,helmet:0},music:true};
+function saveGame(){platform.save('squishy-save',JSON.stringify(SAVE));}
+function loadGame(){
+  try{const raw=platform.load('squishy-save');
+    if(raw){const v=JSON.parse(raw);Object.assign(SAVE,v,{tools:Object.assign({},SAVE.tools,v.tools||{})});}
+    else{const old=parseInt(platform.load('squishy-level')||'',10);if(Number.isFinite(old))SAVE.level=old;}}catch(e){}
+  SAVE.level=Math.max(0,SAVE.level|0);SAVE.coins=Math.max(0,SAVE.coins|0);
+}
+let hz=[],hzT=0,nextId=0,armed=null,downMoves=-1,idleT=0,fx=[];
+function load(i){
+  lvlIdx=Math.max(0,i|0);L=levelDef(lvlIdx);
+  pillars=L.pillars.map(p=>({x:p[0],y:p[1]}));
+  blocks=L.blocks.map((cells,k)=>makeBlock(cells,k));nextId=blocks.length;
+  for(const b of blocks){const near=new Set();for(const o of blocks)if(o!==b&&o.color&&o.cells.some(q=>b.cells.some(r=>Math.abs(q.x-r.x)+Math.abs(q.y-r.y)===1)))near.add(o.color);
+    if(near.has(b.color))b.color=COLORS.find(c=>!near.has(c))||b.color;}
+  hzT=0;hz=(L.hazards||[]).map(h=>({...h,P:h.k==='post'?2.8:h.k==='spikes'?3.6:3.4,cyc:-1,warned:-1,u:null,n:0,pos:h.from||0}));
+  terror=false;stats={moves:0,force:0,coins:0};tray=[];parts=[];pops=[];drops=[];splats=[];spurts=[];fx=[];busy=0;drag=null;won=false;anim=null;armed=null;idleT=0;tension(0);
+  document.getElementById('win').style.display='none';
+  if(SAVE.level!==lvlIdx){SAVE.level=lvlIdx;saveGame();}
+  // CrazyGames measures load time up to gameplayStart, so it is sent with the level; Poki wants the first input
+  layout();hud();if(TARGET!=='poki'||touched)platform.start();
+}
+// a slime the axe cut off: its own block, same colour, its own face and voice
+function blockFrom(b,part){const o=makeBlock([[0,0]],nextId++);o.color=b.color;o.cells=part.cells;o.joints=part.joints;syncBroken(o);
+  o.faceQ=null;placeFace(o);o.tortured=true;return o;}
+const damage=b=>b.broken.size;
+const mouth=()=>({x:L.W-1,y:L.ey});
+const centre=o=>({x:o.cells.reduce((s,q)=>s+q.x,0)/o.cells.length,y:o.cells.reduce((s,q)=>s+q.y,0)/o.cells.length});
+
+// ---------- actions and their animation ----------
+// A forced action is a list of steps (one transform on a set of pieces each). The logic jumps to the end at once;
+// the display plays the steps one after another. Each moving piece is held at its old pose until its step runs.
+let anim=null;
+const STEP_DUR={tear:.3,evade:.17,relax:.42};
+function playSteps(steps,o){
+  if(!steps.length)return false;
+  for(let s=steps.length-1;s>=0;s--)for(const pt of steps[s].parts)for(const q of pt.M){const p=pt.before.get(q);q.dx=p.x;q.dy=p.y;q.da=(p.r-q.r)*Math.PI/2;q.vx=q.vy=0;q.hold=true;}
+  steps.forEach((s,i)=>{s.f0=i===0?(o.f0||0):0;s.dur=o.dur;});
+  anim={steps,i:0,t:0,inv:o.inv||new Map(),soft:!!o.soft};busy++;startStep(anim.steps[0]);
+  return true;
+}
+function startStep(s){
+  if(anim.soft)return;
+  // the moment of force: crunch, and slime spits out of every joint that tears now
+  SFX.knack(Math.min(6,anim.i));
+  const T0=s.parts[0].T,d=T0.t?T0.t:{x:0,y:0};
+  for(const c of s.ch){if(c.bend)continue;const A=c.j.a,B=c.j.b;
+    const H=c.to==='hinge'?wc(A,c.j.pins[c.pin].ca):{x:(A.x+B.x)/2,y:(A.y+B.y)/2};splash(H.x,H.y,s.b.color,16,d.x,d.y);}
+  for(const pt of s.parts)for(const q of pt.M){const a=pt.after.get(q);burst(a.x,a.y,'#fff',2);}
+}
+function stepAnim(dt){
+  const s=anim.steps[anim.i];anim.t+=dt;
+  const t=Math.min(1,anim.t/s.dur),e=1-Math.pow(1-t,3),f=s.f0+(1-s.f0)*e;
+  for(const pt of s.parts)for(const q of pt.M){const b0=pt.before.get(q),pp=partialT(b0,pt.T,f);q.dx=pp.x;q.dy=pp.y;q.da=b0.r*Math.PI/2+pp.a-q.r*Math.PI/2;}
+  if(t<1)return;
+  for(const pt of s.parts)for(const q of pt.M){const a=pt.after.get(q);q.dx=a.x;q.dy=a.y;q.da=(a.r-q.r)*Math.PI/2;}
+  anim.i++;anim.t=0;
+  if(anim.i<anim.steps.length){startStep(anim.steps[anim.i]);return;}
+  for(const st of anim.steps)for(const pt of st.parts)for(const q of pt.M){q.hold=false;q.da=0;}
+  const wasSoft=anim.soft;anim=null;busy--;post(wasSoft);
+}
+function execute(b,p){
+  if(b.state!=='in'||anim)return;
+  stats.moves++;
+  if(p.type==='rigid'||p.type==='push'){
+    const movers=p.type==='push'?p.movers:[b];
+    for(const m of movers)for(const q of m.cells){q.x+=p.d.x;q.y+=p.d.y;}
+    if(p.type==='push'){SFX.shove();shake=Math.max(shake,3);const c=centre(b);for(const o of movers)if(o!==b){o.reactT=1.2;o.lookAt={x:c.x+.5,y:c.y+.5};}}else SFX.slide();
+    post();return;}
+  stats.force++;
+  const inv=new Map();let steps;const hurt=[];
+  if(p.type==='evade'){const r=evadeSteps(b,p.d);if(!r){stats.force--;return;}steps=r.steps;
+    SFX.press();buzz(30);shake=Math.max(shake,6);inv.set(b,terror?'roar':'scared');
+    r.hit.forEach((o,i)=>{const q=o.cells[0];const tore=r.steps.some(st=>st.b===o&&st.ch.some(c=>!c.bend));
+      popup(q.x,q.y,'squish!');inv.set(o,'terrified');if(tore)hurt.push(o);say(o,tore?'hurt':'scared',()=>SFX.scream(o.voice,i*90,tore?.7:.4),{delay:i*90});});}
+  else{const mv=p.mv;steps=[stepOf(b,mv)];applyMove(b,mv,p.dir.d);
+    const tore=mv.ch.some(c=>!c.bend);
+    if(tore){SFX.press();buzz(25);shake=Math.max(shake,5);popup(mv.P.get(mv.G).x,mv.P.get(mv.G).y,'squish!');hurt.push(b);}
+    else SFX.slide();
+    // the very first one hurt shrieks in terror; after that, being pulled apart makes them roar
+    if(tore&&!terror){inv.set(b,'terrified');say(b,'hurt',()=>SFX.scream(b.voice,0,.75));}
+    else{inv.set(b,tore||b.tortured||terror?'roar':'scared');if(tore||b.tortured||terror)say(b,tore?'hurt':'anger',()=>SFX.roar(b.voice));}}
+  // the first time anyone is hurt, fear spreads to everyone for good; all of them stare at the poor thing
+  for(const o of hurt)o.tortured=true;
+  if(hurt.length)terror=true;
+  const ctr=centre(b);
+  for(const o of blocks){if(o.state!=='in'||inv.has(o))continue;const oc=centre(o);
+    if(hurt.length||Math.hypot(oc.x-ctr.x,oc.y-ctr.y)<4){o.reactT=hurt.length?2.2:1.8;o.lookAt={x:ctr.x+.5,y:ctr.y+.5};}}
+  playSteps(steps,{dur:p.type==='evade'?STEP_DUR.evade:STEP_DUR.tear,inv,f0:p.type==='tear'&&b.pre?b.pre.f:0});
+  hud();
+}
+// the slime strings pull loose pieces home: slow, soft, no clicks
+function relax(b){if(anim||b.state!=='in')return;const steps=relaxSteps(b);playSteps(steps,{dur:STEP_DUR.relax,soft:true,inv:new Map([[b,b.tortured?'terrified':terror?'scared':'happy']])});}
+function post(settling){
+  for(const o of blocks)if(o.state==='in')placeFace(o);
+  if(!settling)for(const o of blocks)if(o.state==='in'&&!(drag&&drag.b===o))relax(o);
+  for(const o of blocks)if(o.state==='in')checkWrap(o);
+  for(const o of blocks)if(o.state==='in'&&o.cells.some(q=>inLane(q.x,q.y)))startLeave(o);
+  hud();
+}
+function checkWrap(b){
+  pillars.forEach((pl,pi)=>{
+    if(b.wrapped[pi])return;let k=0;
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){if(!dx&&!dy)continue;if(b.cells.some(q=>q.x===pl.x+dx&&q.y===pl.y+dy))k++;}
+    if(k>=6){b.wrapped[pi]=true;SFX.wrap();burst(pl.x,pl.y,'#f6c344',14);popup(pl.x,pl.y,'wrapped!');}
+  });
+}
+// what a forced pull does: shove whole blocks aside, push into others, or tear / bend at the grabbed piece
+const NEED={rigid:NEED_MOVE,push:1,evade:1.25,tear:1.2,drag:NEED_MOVE};
+function planForce(b,dirs,goal,G){
+  for(const f of [planRigid,planPush])for(const c of dirs){const p=f(b,c.d);if(p)return Object.assign(p,{dir:c});}
+  for(const c of dirs){const s=snapAll(),r=evadeSteps(b,c.d);restoreAll(s);if(r)return{type:'evade',d:c.d,dir:c,force:true};}
+  const main=dirs[dirs.length-1];
+  if(!G)return null;
+  const mv=planTear(b,G,goal,main.d);if(!mv)return null;
+  return{type:'tear',mv,dir:main,force:mv.ch.length>0};
+}
+
+// ---------- traps: they run on their own clock, in a steady rhythm ----------
+// hammer timeline in each period P: rest, lean back (0.4 s), slam (0.14 s), lie there, swing back up (0.55 s)
+const HAM={wind:1.5,slam:1.1,hit:.96,lift:.55};
+function stepHazards(dt){
+  hzT+=dt;
+  for(const h of hz){
+    if(h.k==='saw'){const len=h.to-h.from,sp=1.6,s_=((hzT+h.ph*4)*sp)%(2*len),p=s_<len?s_:2*len-s_;h.pos=h.from+p;
+      for(const c of sawCuts(h,h.pos))slice(c,h);continue;}
+    const u=hzT+h.ph;if(u<0){h.u=null;continue;}
+    const cyc=Math.floor(u/h.P);h.u=u-cyc*h.P;h.n=cyc;
+    const warnAt=h.k==='spikes'?2.0:h.P-HAM.wind,hitAt=h.k==='spikes'?2.5:h.P-HAM.hit;
+    const cells=h.k==='post'?[hazardCells(h)[cyc%2]]:hazardCells(h);
+    if(h.warned!==cyc&&h.u>=warnAt){h.warned=cyc;if(h.k==='spikes')SFX.tick();else SFX.creak();
+      for(const c of cells)for(const b of blocks)if(b.state==='in'&&b.cells.some(q=>q.x===c.x&&q.y===c.y)){b.reactT=1.2;b.lookAt={x:c.x+.5,y:c.y+.5};}}
+    if(h.cyc!==cyc&&h.u>=hitAt){h.cyc=cyc;for(const c of cells)strike(c,h);}
+  }
+}
+function strike(c,h){
+  const spared=new Set(blocks.filter(b=>b.state==='in'&&b.helmet&&b.cells.some(q=>q.x===c.x&&q.y===c.y)));
+  for(const b of spared){b.helmet=false;popup(c.x,c.y-.4,'clang!');SFX.clang();burst(c.x,c.y,'#f6c344',14);}
+  const hit=crushAt(c.x,c.y,b=>spared.has(b)),spikes=h.k==='spikes';
+  if(spikes)SFX.shing();else SFX.slam();
+  shake=Math.max(shake,hit.length?(spikes?9:16):(spikes?2:7));buzz(hit.length?90:20);burst(c.x,c.y,spikes?'#cfd6e0':'#d8c8b0',spikes?6:12);
+  const seen=new Set();
+  for(const{b}of hit){if(seen.has(b))continue;seen.add(b);
+    splash(c.x,c.y,b.color,22,0,0);popup(c.x,c.y-.2,spikes?'ouch!':'splat!');b.tortured=true;terror=true;
+    say(b,'hurt',()=>SFX.scream(b.voice,0,.8));}
+  if(seen.size)for(const o of blocks)if(o.state==='in'&&!seen.has(o)){o.reactT=2.2;o.lookAt={x:c.x+.5,y:c.y+.5};}
+  if(seen.size&&!anim)post();
+}
+// the floor saw cuts through a slime: like the axe, the two halves become two slimes
+function slice(c,h){
+  const b=blocks.find(o=>o.state==='in'&&o.joints.includes(c.j));if(!b)return;
+  const A=c.j.a,B=c.j.b,p={x:(A.x+B.x)/2,y:(A.y+B.y)/2};
+  const part=cutJoint(b,c.j);if(part===false)return;
+  splash(p.x,p.y,b.color,18,0,0);shake=Math.max(shake,8);buzz(40);SFX.chop();popup(p.x,p.y-.3,'slice!');
+  b.tortured=true;terror=true;say(b,'hurt',()=>SFX.scream(b.voice,0,.8));
+  if(part){const o=blockFrom(b,part);blocks.push(o);}
+  b.faceQ=b.cells.includes(b.faceQ)?b.faceQ:null;placeFace(b);
+  for(const o of blocks)if(o.state==='in'){o.reactT=2;o.lookAt={x:p.x+.5,y:p.y+.5};}
+  if(!anim)post();
+}
+// how far a hammer stands up: pi/2 = upright on its axle, 0 = flat on the floor
+function hammerPhi(h){const P=h.P,u=h.u;if(u==null)return Math.PI/2;
+  const a=P-HAM.wind,b=P-HAM.slam,c=P-HAM.hit,d=P-HAM.lift,up=Math.PI/2;
+  if(u<a)return up;
+  if(u<b){const e=(u-a)/(b-a);return up+.34*Math.sin(e*Math.PI/2)+Math.sin(hzT*55)*.03*e;}
+  if(u<c){const e=(u-b)/(c-b);return (up+.34)*(1-e*e);}
+  if(u<d){const e=(u-c)/(d-c);return .09*Math.abs(Math.sin(e*Math.PI*2))*(1-e);}
+  const e=(u-d)/(P-d);return up*(1-Math.pow(1-e,2.2));}
+// ---------- tools ----------
+const TOOLS={
+  axe:{name:'Axe',price:40,desc:'Chop a slime in two. Each half goes its own way.',hint:'Tap a seam between two pieces'},
+  pick:{name:'Pickaxe',price:60,desc:'Smash a stone out of the way.',hint:'Tap a stone'},
+  plunger:{name:'Plunger',price:90,desc:'Suck one slime straight out through the exit.',hint:'Tap a slime'},
+  helmet:{name:'Helmet',price:30,desc:'Saves one slime from one hammer or spike hit.',hint:'Tap a slime'}};
+function arm(t){if(won)return;if(!(SAVE.tools[t]>0)){openShop();return;}armed=armed===t?null:t;hud();}
+function seamAt(g){let best=null,bd=.45;
+  for(const b of blocks){if(b.state!=='in')continue;
+    for(const j of b.joints){const A=j.a,B=j.b,p=j.state==='hinge'?wc(A,j.pins[j.pin].ca):{x:(A.x+B.x)/2,y:(A.y+B.y)/2};
+      const d=Math.hypot(g.x-.5-p.x,g.y-.5-p.y);if(d<bd){bd=d;best={b,j,p};}}}
+  return best;}
+function useTool(g){
+  const t=armed,cx=Math.floor(g.x),cy=Math.floor(g.y);let ok=false;
+  if(busy)return;
+  if(t==='pick'){const i=pillars.findIndex(q=>q.x===cx&&q.y===cy);
+    if(i>=0){pillars.splice(i,1);ok=true;SFX.crumble();shake=Math.max(shake,9);burst(cx,cy,'#8f8a9c',26);burst(cx,cy,'#6d6878',14);fx.push({k:'pick',x:cx,y:cy,t:0});
+      for(const o of blocks)if(o.state==='in'){o.reactT=1.5;o.lookAt={x:cx+.5,y:cy+.5};}}}
+  else if(t==='helmet'){const h=blockAt(cx,cy);if(h&&!h.b.helmet){h.b.helmet=true;ok=true;SFX.clang();popup(cx,cy,'safe!');}}
+  else if(t==='plunger'){const h=blockAt(cx,cy);if(h){plunge(h.b);ok=true;}}
+  else if(t==='axe'){const sm=seamAt(g);if(sm)ok=chop(sm.b,sm.j,sm.p);}
+  if(ok){SAVE.tools[t]--;saveGame();armed=null;platform.start();}else SFX.nope();
+  hud();
+}
+function chop(b,j,p){
+  const part=cutJoint(b,j);if(part===false)return false;
+  fx.push({k:'axe',x:p.x,y:p.y,t:0});
+  splash(p.x,p.y,b.color,24,0,0);shake=Math.max(shake,11);buzz(50);SFX.chop();popup(p.x,p.y-.3,'chop!');
+  b.tortured=true;terror=true;say(b,'hurt',()=>SFX.scream(b.voice,0,.8));
+  if(part){const o=blockFrom(b,part);blocks.push(o);say(o,'scared',()=>SFX.scream(o.voice,120,.6),{delay:140});}
+  b.faceQ=b.cells.includes(b.faceQ)?b.faceQ:null;placeFace(b);
+  for(const o of blocks)if(o.state==='in'){o.reactT=2.2;o.lookAt={x:p.x+.5,y:p.y+.5};}
+  if(!anim)post();return true;
+}
+// the plunger: the whole slime is sucked out through the exit, shrinking as it goes
+function plunge(b){
+  b.shape=snapshotOut(b);b.state='leaving';b.plunged=0;busy++;
+  if(drag&&drag.b===b)drag=null;
+  const order=[...b.cells].sort((p,q)=>(Math.abs(p.x-L.W)+Math.abs(p.y-L.ey))-(Math.abs(q.x-L.W)+Math.abs(q.y-L.ey)));
+  order.forEach((q,k)=>{q.x=L.W+1+k;q.y=L.ey;});
+  SFX.plunge();popup(L.W-1,L.ey-.3,'shlorp!');say(b,'scared',()=>SFX.scream(b.voice,0,.6));
+}
+
+// ---------- leaving through the hole ----------
+function snapshotOut(b){const mx=Math.min(...b.cells.map(q=>q.x)),my=Math.min(...b.cells.map(q=>q.y)),idx=new Map(b.cells.map((q,i)=>[q,i]));
+  return{pcs:b.cells.map(q=>({id:q.id,hx:q.hx,hy:q.hy,x:q.x-mx,y:q.y-my,r:q.r,crushed:!!q.crushed})),
+    joints:b.joints.map(j=>({i:idx.get(j.a),j:idx.get(j.b),state:j.state,pin:j.pin,pins:j.pins,d:j.d}))};}
+function startLeave(b){
+  if(b.state!=='in')return;
+  b.state='leaving';b.shape=snapshotOut(b);b.anim={t:0,k:0};busy++;
+  if(drag&&drag.b===b)drag=null;
+}
+const ANIM_DT=.085;
+function stepLeave(b){
+  const a=b.anim,rig=planRigid(b,EXIT);
+  if(rig&&!b.squeezed){for(const q of b.cells){q.x+=1;}}
+  else{
+    const lead=b.cells.filter(q=>inLane(q.x,q.y)).sort((p,q)=>q.x-p.x)[0];
+    const pos=lead&&chainPull(b,lead,{x:lead.x+1,y:L.ey});
+    if(!pos){finish(b);return;}
+    if(!b.squeezed){b.squeezed=true;popup(L.W-1,L.ey,'crack!');shake=Math.max(shake,10);buzz(60);say(b,'dyeing',()=>SFX.scream(b.voice,0,.8));}
+    const nb=b.broken.size;for(const[q,p]of pos){q.x=p.x;q.y=p.y;}reclassify(b);
+    if(b.broken.size>nb)splash(L.W-1,L.ey,b.color,12,-1,0);SFX.knack(a.k);burst(L.W-.4,L.ey,'#fff',a.k===0?12:3);a.k++;
+  }
+  if(b.cells.every(q=>q.x>=L.W))finish(b);
+}
+// coins: 5 for every piece that isn't flattened, 5 more per piece if nothing on it is torn; squeezed out = half
+function coinsFor(b){const n=b.cells.length,good=b.cells.filter(q=>!q.crushed).length;let c=good*5+(damage(b)?0:n*5);
+  if(b.squeezed)c=Math.round(c/2);return c;}
+function finish(b){
+  b.state='out';b.anim=null;busy--;
+  const snap=b.squeezed?snapshotOut(b):b.shape;
+  tray.push({color:b.color,kind:b.squeezed?'squeezed':damage(b)>0?'bent':'clean',...snap,dmg:damage(b)});
+  SFX.pop();burst(L.W+1,L.ey,b.color,10);
+  const c=coinsFor(b);stats.coins+=c;
+  if(c){popup(L.W+.6,L.ey-.3,'+'+c,'#ffd34d');setTimeout(SFX.coin,120);bumpCoins();}else popup(L.W+.6,L.ey-.3,'broken!','#ff8a8a');
+  hud();
+  if(blocks.every(q=>q.state==='out')&&!won){won=true;
+    const bonus=10+Math.min(40,lvlIdx*2);stats.coins+=bonus;
+    const GIFT={helmet:4,axe:3,pick:2,plunger:1};let gift=null;
+    if(Math.random()<.35){let r=Math.random()*10;for(const[k,w]of Object.entries(GIFT)){if((r-=w)<0){gift=k;break;}}SAVE.tools[gift]=(SAVE.tools[gift]||0)+1;}
+    SAVE.coins+=stats.coins;SAVE.level=lvlIdx+1;saveGame();
+    setTimeout(()=>{SFX.win();
+      document.getElementById('wint').textContent='Level '+(lvlIdx+1);document.getElementById('earn').innerHTML=`<span class="coin"></span> +${stats.coins}`+(gift?`<span class="gift" aria-label="${TOOLS[gift].name}">${ICON[gift]}+1</span>`:'');if(gift)setTimeout(SFX.buy,350);
+      drawGroupPhoto();document.getElementById('win').style.display='flex';hud();},650);
+    platform.stop();platform.happy();}
+}
+function bumpCoins(){const e=document.getElementById('coins');e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
+
+// ---------- juice ----------
+function burst(gx,gy,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=1.5+Math.random()*3;parts.push({x:gx+.5,y:gy+.5,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5+Math.random()*.3,col});}}
+// slime splashes: a hard spray of short streaks at the moment of force, and drops that land and leave a splat
+let drops=[],splats=[],spurts=[];
+function splash(gx,gy,col,n,dx,dy){
+  for(let i=0;i<n*1.5;i++){const a=Math.random()*Math.PI*2,s=5+Math.random()*9,l=.16+Math.random()*.2;
+    spurts.push({x:gx,y:gy,vx:Math.cos(a)*s+dx*5,vy:Math.sin(a)*s+dy*5,life:l,max:l,w:.05+Math.random()*.06,col});}
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=.6+Math.random()*2.4,bias=1.6;
+    drops.push({x:gx,y:gy,vx:Math.cos(a)*s+dx*bias,vy:Math.sin(a)*s+dy*bias,z:.15,vz:1.5+Math.random()*2.5,r:.04+Math.random()*.07,col});}
+}
+function stepDrops(dt){
+  for(const d of drops){d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.vz-=14*dt;
+    if(d.z<=0){d.dead=true;const blobs=[{dx:0,dy:0,r:d.r*1.6}];
+      for(let k=0;k<3;k++)blobs.push({dx:(Math.random()-.5)*d.r*4+d.vx*.03,dy:(Math.random()-.5)*d.r*4+d.vy*.03,r:d.r*(.35+Math.random()*.5)});
+      splats.push({x:d.x,y:d.y,col:d.col,blobs});}}
+  for(const p of spurts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.exp(-dt*6);p.vy*=Math.exp(-dt*6);p.life-=dt;}
+  spurts=spurts.filter(p=>p.life>0);
+  drops=drops.filter(d=>!d.dead);if(splats.length>220)splats.splice(0,splats.length-220);
+}
+function drawSplats(){
+  X.save();X.beginPath();X.rect(ox,oy,L.W*cs,L.H*cs);X.clip();
+  for(const s of splats){X.fillStyle=s.col;X.globalAlpha=.85;
+    for(const b of s.blobs){X.beginPath();X.arc(px(s.x+b.dx),py(s.y+b.dy),b.r*cs,0,7);X.fill();}
+    X.globalAlpha=.5;X.fillStyle='#fff';X.beginPath();X.arc(px(s.x)-s.blobs[0].r*cs*.35,py(s.y)-s.blobs[0].r*cs*.35,s.blobs[0].r*cs*.3,0,7);X.fill();}
+  X.globalAlpha=1;X.restore();
+}
+function drawDrops(){
+  X.lineCap='round';
+  for(const p of spurts){const t=p.life/p.max,len=.06;X.strokeStyle=p.col;X.globalAlpha=Math.min(1,t*1.8);
+    X.lineWidth=p.w*cs*(.4+.6*t);X.beginPath();X.moveTo(px(p.x),py(p.y));X.lineTo(px(p.x-p.vx*len),py(p.y-p.vy*len));X.stroke();
+    X.strokeStyle='#fff';X.globalAlpha=Math.min(.6,t);X.lineWidth=p.w*cs*.3;X.beginPath();X.moveTo(px(p.x),py(p.y));X.lineTo(px(p.x-p.vx*len*.5),py(p.y-p.vy*len*.5));X.stroke();}
+  X.globalAlpha=1;
+  for(const d of drops){X.globalAlpha=.25;X.fillStyle='#000';X.beginPath();X.arc(px(d.x),py(d.y),d.r*cs,0,7);X.fill();
+    X.globalAlpha=1;X.fillStyle=d.col;X.beginPath();X.arc(px(d.x),py(d.y)-d.z*cs*.35,d.r*cs*1.1,0,7);X.fill();}
+}
+function popup(gx,gy,txt,col){pops.push({x:gx+.5,y:gy+.2,txt,col,life:1});}
+
+// ---------- input ----------
+// screen to board: through the squashed floor, aimed at the tops of the slimes (that is what you grab)
+function toGrid(e){const r=C.getBoundingClientRect();return{x:(e.clientX-r.left-ox)/cs,y:(e.clientY-r.top-oy+CAM.HB*cs)/(cs*CAM.K)};}
+C.addEventListener('pointerdown',e=>{
+  touched=true;ac();musicOn();idleT=0;if(won)return;const g=toGrid(e);
+  if(armed){useTool(g);return;}
+  if(busy)return;const h=blockAt(Math.floor(g.x),Math.floor(g.y));
+  if(h){platform.start();downMoves=stats.moves;}
+  if(!h)return;drag={b:h.b,cell:h.b.cells[h.i],ax:g.x,ay:g.y,g,creak:false,nope:false};
+  loadSamples();if(terror)say(h.b,'scared',()=>SFX.whimper(h.b.voice),{vol:.7});else say(h.b,'laughing',()=>SFX.eek(h.b.voice*1.2),{vol:.6});try{C.setPointerCapture(e.pointerId);}catch(err){}
+});
+// continuous groan that rises with the tension between finger and block
+let TS=null;
+function tension(amt){
+  if(amt<=0&&!TS)return;
+  const a=ac();if(!a)return;
+  if(amt<=0){if(TS){const t=a.currentTime;TS.g.gain.setTargetAtTime(0,t,.03);const s=TS;setTimeout(()=>{try{s.o.stop();s.o2.stop();}catch(e){}},200);TS=null;}return;}
+  if(!TS){const o=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();
+    o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=500;g.gain.value=0;
+    o.connect(f);o2.connect(f);f.connect(g).connect(master(a));o.start();o2.start();TS={o,o2,f,g};}
+  const t=a.currentTime;
+  TS.o.frequency.setTargetAtTime(55+amt*150,t,.03);TS.o2.frequency.setTargetAtTime(57+amt*155,t,.03);
+  TS.f.frequency.setTargetAtTime(300+amt*1400,t,.03);TS.g.gain.setTargetAtTime(.015+amt*amt*.07,t,.03);
+}
+C.addEventListener('pointermove',e=>{const g=toGrid(e);for(let i=0;i<12&&dragStep(g);i++);});
+// moves that break nothing (sliding, shoving others along) follow the finger smoothly, per axis
+let glide={x:null,y:null};
+const GLIDE_AT=.55;
+function freePlan(b,d){
+  const r=planRigid(b,d);if(r)return{p:r,movers:[b]};
+  const q=planPush(b,d);if(q)return{p:q,movers:q.movers};
+  return null;
+}
+function glideMove(b,f){
+  const d=f.p.d;stats.moves++;
+  for(const m of f.movers)for(const q of m.cells){q.x+=d.x;q.y+=d.y;q.dx+=d.x;q.dy+=d.y;}  // display stays where it was
+  if(f.p.type==='push'){SFX.shove();const c=centre(b);
+    for(const o of f.movers)if(o!==b){o.reactT=1.2;o.lookAt={x:c.x+.5,y:c.y+.5};}}
+  else SFX.slide();
+  drag.ax+=d.x;drag.ay+=d.y;post();
+}
+const ROPE_FROM=.4;   // share of the way to a break before the rubber band appears
+const PRE_TURN=.75;   // while you pull, a tearing part turns up to 3/4 of the way; then it really breaks
+function dragStep(g){
+  if(!drag)return false;const b=drag.b;if(b.state!=='in'){drag=null;glide={x:null,y:null};tension(0);return false;}
+  drag.g=g;if(anim){b.strain=null;b.pre=null;glide={x:null,y:null};tension(0);return false;}
+  let vx=g.x-drag.ax,vy=g.y-drag.ay;
+  // 1) smooth glide on each axis that is free
+  const fx=Math.abs(vx)>.01?freePlan(b,{x:Math.sign(vx),y:0}):null,fy=Math.abs(vy)>.01?freePlan(b,{x:0,y:Math.sign(vy)}):null;
+  if(fx&&Math.abs(vx)>=GLIDE_AT&&Math.abs(vx)>=Math.abs(vy)){glideMove(b,fx);return true;}
+  if(fy&&Math.abs(vy)>=GLIDE_AT){glideMove(b,fy);return true;}
+  if(fx&&Math.abs(vx)>=GLIDE_AT){glideMove(b,fx);return true;}
+  glide={x:fx?{v:vx,movers:new Set(fx.movers)}:null,y:fy?{v:vy,movers:new Set(fy.movers)}:null};
+  // 2) the rest of the drag pushes against something: that is where force starts
+  if(fx)vx=0;if(fy)vy=0;
+  const ax=Math.abs(vx),ay=Math.abs(vy);
+  const dirs=[];
+  if(Math.min(ax,ay)>.3&&Math.min(ax,ay)>=.5*Math.max(ax,ay))dirs.push({d:{x:Math.sign(vx),y:Math.sign(vy)},dd:Math.min(ax,ay)/.75});
+  dirs.push(ax>=ay?{d:{x:Math.sign(vx),y:0},dd:ax}:{d:{x:0,y:Math.sign(vy)},dd:ay});
+  const main=dirs[dirs.length-1];
+  if(main.dd<.12){b.strain=(glide.x||glide.y)?{amt:0,glide:true}:null;b.pre=null;tension(0);return false;}
+  // the finger pulls toward where it is, pushed a bit along the drag so "into the wall" means beyond it
+  const goal={x:g.x-.5+main.d.x*.5,y:g.y-.5+main.d.y*.5};
+  const G=b.cells.includes(drag.cell)?drag.cell:null;
+  const p=planForce(b,dirs,goal,G);
+  if(!p){b.strain={d:main.d,amt:Math.min(main.dd,1)*.35,nope:true};b.pre=null;tension(0);if(main.dd>.5&&!drag.nope){drag.nope=true;SFX.nope();}return false;}
+  const d=p.dir.d,dd=p.dir.dd,need=p.type==='tear'&&!p.force?NEED.drag:NEED[p.type],amt=Math.min(1,dd/need),force=!!p.force&&p.type!=='rigid'&&p.type!=='push';
+  b.strain={d,amt,force,press:force};
+  // the rubber band only shows up when something is about to break
+  if(force){tension(Math.max(0,(amt-ROPE_FROM)/(1-ROPE_FROM)));if(amt>.75&&!drag.creak){drag.creak=true;buzz(12);}
+    if(terror&&amt>.45&&!drag.roared){drag.roared=true;say(b,'anger',()=>SFX.roar(b.voice));}}
+  // the part about to move already goes part of the way while you pull (a tear only up to 3/4, then it snaps)
+  b.pre=p.type==='tear'?{groups:p.mv.groups,ch:p.mv.ch,f:force?Math.pow(amt,1.3)*PRE_TURN:Math.min(.9,amt)}:null;
+  if(dd<need)return false;
+  tension(0);execute(b,p);b.strain=null;b.pre=null;drag&&(drag.creak=false,drag.nope=false);
+  if(!drag)return false;
+  drag.ax+=d.x;drag.ay+=d.y;return true;
+}
+function endDrag(){tension(0);glide={x:null,y:null};if(drag){const b=drag.b;b.pre=null;b.strain=null;drag=null;relax(b);}
+  downMoves=-1;}
+C.addEventListener('pointerup',endDrag);C.addEventListener('pointercancel',endDrag);
+document.addEventListener('touchend',()=>ac(),{passive:true});
+C.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+document.getElementById('reset').onclick=()=>{if(!won)load(lvlIdx);};
+document.getElementById('go').onclick=()=>platform.breakThen(()=>load(lvlIdx+1));
+document.getElementById('shopb').onclick=()=>openShop();
+const closeShop=()=>{document.getElementById('shop').style.display='none';if(!won)platform.start();};
+document.getElementById('shopx').onclick=closeShop;
+document.getElementById('shop').addEventListener('click',e=>{if(e.target.id==='shop')closeShop();});
+document.getElementById('musicb').onclick=()=>{SAVE.music=!SAVE.music;saveGame();if(SAVE.music)musicOn();else musicOff();hud();};
+const showTools=()=>lvlIdx>=1;
+function hud(){
+  document.getElementById('lvl').textContent='Level '+(lvlIdx+1);
+  document.getElementById('cn').textContent=SAVE.coins+(won?0:stats.coins);
+  document.getElementById('musicb').classList.toggle('off',!SAVE.music);
+  const tl=document.getElementById('tools');
+  if(!tl.childElementCount)for(const k of Object.keys(TOOLS)){const bt=document.createElement('button');bt.className='tool';bt.id='tool-'+k;
+    bt.setAttribute('aria-label',TOOLS[k].name);bt.innerHTML=ICON[k]+'<span class="n"></span>';bt.onclick=()=>arm(k);tl.appendChild(bt);}
+  tl.style.display=showTools()?'flex':'none';
+  for(const k of Object.keys(TOOLS)){const bt=document.getElementById('tool-'+k),n=SAVE.tools[k]||0,bd=bt.querySelector('.n');
+    bd.textContent=n>0?n:'+';bd.classList.toggle('plus',!n);bt.classList.toggle('on',armed===k);}
+  const th=document.getElementById('toolhint');th.style.display=armed?'block':'none';if(armed)th.textContent=TOOLS[armed].hint;
+}
+function openShop(){armed=null;platform.stop();renderShop();document.getElementById('shop').style.display='flex';hud();}
+function renderShop(){
+  const el=document.getElementById('items');el.innerHTML='';
+  for(const[k,t]of Object.entries(TOOLS)){const d=document.createElement('div');d.className='item';
+    d.innerHTML=ICON[k]+`<div><b>${t.name}</b><small>${t.desc}</small><div class="own">You have ${SAVE.tools[k]||0}</div>`+
+      `<button class="buy"${SAVE.coins<t.price?' disabled':''}><span class="coin"></span>${t.price}</button></div>`;
+    d.querySelector('.buy').onclick=()=>{if(SAVE.coins<t.price)return;SAVE.coins-=t.price;SAVE.tools[k]=(SAVE.tools[k]||0)+1;saveGame();SFX.buy();renderShop();hud();};
+    el.appendChild(d);}
+  document.getElementById('scn').textContent=SAVE.coins;
+}
+// ---------- music: a slow, soft loop made on the fly (warm pad, low bass, a sparse music box with echo) ----------
+const MUS={g:null,fx:null,timer:null,next:0,step:0};
+const CHORDS=[[48,55,59,64,67],[45,52,57,60,64],[41,48,53,57,64],[43,50,55,59,62]],EIGHTH=60/70/2;
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function musicOn(){const a=ac();if(!a||MUS.g||!SAVE.music)return;const t=a.currentTime;
+  MUS.g=a.createGain();MUS.g.gain.setValueAtTime(0,t);MUS.g.gain.linearRampToValueAtTime(.6,t+3);
+  const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;MUS.g.connect(lp).connect(master(a));MUS.out=lp;
+  const d=a.createDelay(2),fb=a.createGain(),wet=a.createGain();d.delayTime.value=EIGHTH*3;fb.gain.value=.38;wet.gain.value=.4;
+  d.connect(fb).connect(d);d.connect(wet).connect(MUS.g);MUS.fx=d;
+  MUS.next=t+.25;MUS.step=0;MUS.timer=setInterval(musicTick,90);}
+function musicOff(){if(!MUS.g)return;const a=ac(),g=MUS.g;g.gain.cancelScheduledValues(a.currentTime);g.gain.setTargetAtTime(0,a.currentTime,.25);
+  clearInterval(MUS.timer);MUS.g=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},2500);}
+function mnote(m,t,dur,type,vol,att,echo){const a=AC,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=mtof(m);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(MUS.g);if(echo)g.connect(MUS.fx);o.start(t);o.stop(t+dur+.05);}
+function musicTick(){const a=AC;if(!a||!MUS.g)return;
+  while(MUS.next<a.currentTime+.7){const t=MUS.next,st=MUS.step,ch=CHORDS[Math.floor(st/8)%4],pos=st%8;
+    if(pos===0){for(const m of ch.slice(0,4))mnote(m+12,t,EIGHTH*9,'triangle',.016,1.4,false);mnote(ch[0]-12,t,EIGHTH*7,'sine',.075,.06,false);}
+    if(pos===5)mnote(ch[0]-5,t,EIGHTH*3,'sine',.035,.06,false);
+    const r=Math.random();if((pos%2===0&&r<.45)||(pos%2===1&&r<.15)){const m=[ch[1],ch[2],ch[3],ch[4],ch[0]+12][Math.floor(Math.random()*5)]+12;
+      mnote(m,t,1.3,'sine',.04,.008,true);}
+    MUS.next+=EIGHTH;MUS.step++;}}
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume();});
+
+// ---------- layout + drawing ----------
+function layout(){
+  DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;C.width=VW*DPR;C.height=VH*DPR;SHC.width=C.width;SHC.height=C.height;
+  if(!L)return;
+  const top=78,bottom=showTools()?96:30;
+  cs=Math.floor(Math.min((VW-30)/(L.W+1.6),(VH-top-bottom)/(L.H*CAM.K+.45+CAM.HW+.25)));
+  ox=Math.round((VW-L.W*cs)/2-cs*.45);oy=Math.round(top+((VH-top-bottom)-L.H*cs*CAM.K)/2+cs*(CAM.HW+.1)/2);
+}
+addEventListener('resize',layout);
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=f<0?0:255,p=Math.abs(f);r=Math.round((t-r)*p+r);g=Math.round((t-g)*p+g);b=Math.round((t-b)*p+b);return`rgb(${r},${g},${b})`;}
+function rr(x,y,w,h,r){X.beginPath();rrp(x,y,w,h,r);}
+function rrp(x,y,w,h,r){X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath();}
+const px=gx=>ox+(gx+.5)*cs,py=gy=>oy+(gy+.5)*cs;
+// ---------- camera: a light 3/4 view. The floor is squashed to K of its depth, heights rise straight up ----------
+// Floor things are drawn in plain board coordinates inside plane(); lift(h) raises them by h cells of height.
+// Machines are built in 3D and projected with proj(). Heights in cells: slimes, stones, walls.
+const CAM={K:.8,HB:.22,HP:.42,HW:.28,HF:.1};
+let PLANE_K=1;
+function plane(){X.translate(0,oy*(1-CAM.K));X.scale(1,CAM.K);PLANE_K=CAM.K;}
+function unplane(fn){X.save();X.scale(1,1/CAM.K);X.translate(0,-oy*(1-CAM.K));const k=PLANE_K;PLANE_K=1;try{fn();}finally{PLANE_K=k;X.restore();}}
+const lift=h=>X.translate(0,-h*cs/CAM.K);
+const proj=(gx,gy,z)=>({x:ox+gx*cs,y:oy+gy*cs*CAM.K-z*cs});
+// a solid with height h: its outline stacked from the floor up (darker low down), then the top is drawn by the caller
+function extrude(h,draw){const n=Math.max(2,Math.ceil(h*cs/2.6));for(let i=0;i<=n;i++){X.save();lift(h*i/n);draw(i/n);X.restore();}}
+// ---------- the lot: a tiled jelly room (easy to wipe – the slime shows up nicely on it) ----------
+function drawFloor(){
+  const W=L.W*cs,H=L.H*cs,m=mouth(),wall=Math.max(10,cs*.26);
+  X.fillStyle='rgba(0,0,0,.3)';rr(ox-wall+cs*.06,oy-wall+cs*.14,W+2*wall,H+2*wall,cs*.16+wall);X.fill();
+  // daylight from outside, falling in a fan through the doorway
+  const ry=oy+m.y*cs,lx=ox+W+wall*.2,lg2=X.createLinearGradient(lx,0,lx+cs*1.8,0);
+  lg2.addColorStop(0,'rgba(170,255,190,.3)');lg2.addColorStop(1,'rgba(170,255,190,0)');
+  X.fillStyle=lg2;X.beginPath();X.moveTo(lx,ry+cs*.04);X.lineTo(lx+cs*1.8,ry-cs*.3);X.lineTo(lx+cs*1.8,ry+cs*1.3);X.lineTo(lx,ry+cs*.96);X.closePath();X.fill();
+  // cream tiles with soft grout and a gentle light from the top left
+  X.save();rr(ox,oy,W,H,cs*.16);X.clip();
+  X.fillStyle='#efe5d3';X.fillRect(ox,oy,W,H);
+  for(let i=0;i<L.W;i++)for(let j=0;j<L.H;j++){if((i+j)%2)continue;X.fillStyle='rgba(214,196,170,.28)';X.fillRect(ox+i*cs,oy+j*cs,cs,cs);}
+  const lg=X.createLinearGradient(ox,oy,ox+W,oy+H);lg.addColorStop(0,'rgba(255,255,255,.22)');lg.addColorStop(1,'rgba(90,60,110,.16)');X.fillStyle=lg;X.fillRect(ox,oy,W,H);
+  X.strokeStyle='rgba(150,125,100,.35)';X.lineWidth=Math.max(1.5,cs*.025);
+  for(let i=1;i<L.W;i++){X.beginPath();X.moveTo(ox+i*cs,oy);X.lineTo(ox+i*cs,oy+H);X.stroke();}
+  for(let j=1;j<L.H;j++){X.beginPath();X.moveTo(ox,oy+j*cs);X.lineTo(ox+W,oy+j*cs);X.stroke();}
+  // the way out: a green arrow painted in the last tile
+  const ax=ox+m.x*cs+cs*.5,ay=oy+m.y*cs+cs*.5;
+  X.fillStyle='rgba(80,190,120,.2)';X.fillRect(ox+m.x*cs,oy+m.y*cs,cs,cs);
+  X.fillStyle='rgba(40,150,80,.55)';X.beginPath();X.moveTo(ax+cs*.3,ay);X.lineTo(ax,ay-cs*.24);X.lineTo(ax,ay-cs*.1);X.lineTo(ax-cs*.3,ay-cs*.1);
+  X.lineTo(ax-cs*.3,ay+cs*.1);X.lineTo(ax,ay+cs*.1);X.lineTo(ax,ay+cs*.24);X.closePath();X.fill();
+  X.restore();
+}
+// a stone: grey block with height, a lighter top, a crack
+function drawPillar(p){
+  const x=ox+p.x*cs,y=oy+p.y*cs,g=cs*.09,w=cs-2*g;
+  X.fillStyle='rgba(40,20,60,.28)';rr(x+g+cs*.1,y+g+cs*.14,w,w,cs*.18);X.fill();
+  extrude(CAM.HP,f=>{X.fillStyle=f<.45?'#4a4556':'#5c5769';rr(x+g,y+g,w,w,cs*.18);X.fill();});
+  X.save();lift(CAM.HP);
+  X.fillStyle='#8f8a9c';rr(x+g,y+g,w,w,cs*.18);X.fill();
+  const lg=X.createLinearGradient(x,y,x+cs,y+cs);lg.addColorStop(0,'rgba(255,255,255,.22)');lg.addColorStop(1,'rgba(40,30,60,.18)');X.fillStyle=lg;rr(x+g,y+g,w,w,cs*.18);X.fill();
+  X.fillStyle='rgba(255,255,255,.28)';rr(x+g*1.8,y+g*1.6,cs*.42,cs*.12,cs*.06);X.fill();
+  X.strokeStyle='rgba(50,40,60,.5)';X.lineWidth=Math.max(1.2,cs*.025);X.beginPath();X.moveTo(x+cs*.62,y+cs*.3);X.lineTo(x+cs*.55,y+cs*.45);X.lineTo(x+cs*.63,y+cs*.56);X.stroke();
+  X.restore();
+}
+function drawWalls(front){
+  const W=L.W*cs,H=L.H*cs,m=mouth(),wall=Math.max(10,cs*.26),ri=cs*.16,ro=ri+wall;
+  const ring=()=>{X.beginPath();rrp(ox-wall,oy-wall,W+2*wall,H+2*wall,ro);rrp(ox,oy,W,H,ri);};
+  // the doorway stays open; back pass: everything behind the board's front edge, front pass: the rest.
+  // The clips are set after each lift, so they move up with the wall.
+  const clips=()=>{X.beginPath();X.rect(-400,-400,VW+800,VH*2+800);X.rect(ox+W-2,oy+m.y*cs,wall+4,cs);X.clip('evenodd');
+    X.beginPath();if(front)X.rect(-400,oy+H-ri,VW+800,VH*2);else X.rect(-400,-400,VW+800,oy+H-ri+400);X.clip();};
+  X.save();
+  const hw=front?CAM.HF:CAM.HW;
+  extrude(hw,f=>{clips();ring();X.fillStyle=f<.4?'#5a4782':'#6c579a';X.fill('evenodd');});
+  X.save();lift(hw);clips();ring();X.fillStyle='#a48ad0';X.fill('evenodd');
+  X.save();ring();X.clip('evenodd');X.fillStyle='rgba(255,255,255,.16)';X.fillRect(ox-wall,oy-wall,W+2*wall,wall*.5);X.fillRect(ox-wall,oy-wall,wall*.4,H+2*wall);X.restore();
+  X.strokeStyle='rgba(60,40,100,.4)';X.lineWidth=Math.max(1.5,cs*.025);X.beginPath();rrp(ox,oy,W,H,ri);X.stroke();
+  X.restore();X.restore();
+  if(!front)return;
+  // the door frame and a lit EXIT sign above the doorway
+  unplane(()=>{const a=proj(L.W,m.y,CAM.HW),sw=cs*1.05,sh=cs*.42,sx=a.x+wall*1.1,sy=a.y-sh-cs*.28;
+    X.fillStyle='rgba(90,255,140,.18)';rr(sx-cs*.08,sy-cs*.08,sw+cs*.16,sh+cs*.16,cs*.14);X.fill();
+    X.fillStyle='#14683a';rr(sx,sy+cs*.06,sw,sh,cs*.08);X.fill();
+    X.fillStyle='#1e8f4b';rr(sx,sy,sw,sh,cs*.08);X.fill();X.strokeStyle='#e9fff0';X.lineWidth=Math.max(1.5,cs*.03);X.stroke();
+    X.fillStyle='#fff';X.font=`800 ${Math.round(sh*.62)}px system-ui,sans-serif`;X.textAlign='center';X.textBaseline='middle';if(!window.__noText)X.fillText('EXIT',sx+sw/2,sy+sh/2+1);X.textBaseline='alphabetic';});
+}
+// hard blocks don't stretch: while you pull against something the whole piece leans toward the finger
+function elastic(b,n){
+  if(!drag||anim)return Array.from({length:n},()=>({x:0,y:0}));
+  const gx=glide.x&&glide.x.movers.has(b)?glide.x.v*cs:0,gy=glide.y&&glide.y.movers.has(b)?glide.y.v*cs:0;
+  const s=drag.b===b?b.strain:null;
+  if(!s||!(s.force||s.nope))return Array.from({length:n},()=>({x:gx,y:gy}));
+  const G=drag.cell,fx=ox+drag.g.x*cs,fy=oy+drag.g.y*cs;
+  let vx=fx-px(G.dx)-gx,vy=fy-py(G.dy)-gy;const l=Math.hypot(vx,vy),mx=cs*1.3;if(l>mx){vx*=mx/l;vy*=mx/l;}
+  const k=s.nope?.1:.03+.1*s.amt;
+  const j=s.force&&s.amt>.5?(s.amt-.5)*cs*.1:0,jx=(Math.random()-.5)*j,jy=(Math.random()-.5)*j;
+  return Array.from({length:n},()=>({x:gx+vx*k+jx,y:gy+vy*k+jy}));
+}
+// ---------- drawing a block: pieces, whole bonds, hinges, strings, cracks, face ----------
+// Everything here is read from the model in each piece's local frame; nothing is guessed from positions.
+//   pcs: pieces (hx,hy for home), pos: screen centres, ang: screen angle of each piece,
+//   joints: {i,j,state,pin,pins,d, Lc?, crack?} with i/j indexes into pcs
+const SLIME='#e86a8e',SLIME_D='#a8385c';
+function drawPiece(o){
+  const{pcs,pos,ang,joints,u,color}=o,n=pcs.length,S=u*.9,ol=Math.max(2,u*.05),rad=u*.17,T=gameT;
+  // squeezed pieces are narrower along one board axis; in the piece's own frame that axis depends on its turn
+  const ls=i=>{const w=o.wsc?o.wsc[i]:{x:1,y:1};return(pcs[i].r||0)%2?{x:w.y,y:w.x}:w;};
+  const tf=(i,lx,ly)=>{const p=pos[i],a=ang[i]||0,c=Math.cos(a),s=Math.sin(a);return{x:p.x+lx*c-ly*s,y:p.y+lx*s+ly*c};};
+  const tfS=(i,lx,ly)=>{const k=ls(i);return tf(i,lx*k.x,ly*k.y);};
+  const at=(i,fn)=>{const p=pos[i];X.save();X.translate(p.x,p.y);if(ang[i])X.rotate(ang[i]);fn();X.restore();};
+  const whole=joints.filter(j=>j.state==='whole'),hinge=joints.filter(j=>j.state==='hinge'),off=joints.filter(j=>j.state==='off');
+  const side=(j)=>Math.abs(pcs[j.i].x-pcs[j.j].x)+Math.abs(pcs[j.i].y-pcs[j.j].y)===1;
+  // slime showing in the crack between torn-off pieces that lie side by side
+  X.lineCap='round';
+  for(const j of off){if(!side(j))continue;const A=pos[j.i],B=pos[j.j];X.beginPath();X.moveTo(A.x,A.y);X.lineTo(B.x,B.y);
+    X.strokeStyle=SLIME_D;X.lineWidth=S*.42;X.stroke();X.strokeStyle=SLIME;X.lineWidth=S*.3;X.stroke();}
+  const tile=(i,g)=>at(i,()=>{const k=ls(i),w=S*k.x+g*2,h=S*k.y+g*2;rr(-w/2,-h/2,w,h,Math.min(rad,S*Math.min(k.x,k.y)*.4)+g);X.fill();});
+  // a whole bond: the body runs on from piece i toward its neighbour, in i's own frame
+  const bond=(j,g)=>at(j.i,()=>{const k=ls(j.i),w=S*(j.d.x?k.y:k.x),len=Math.hypot(pos[j.j].x-pos[j.i].x,pos[j.j].y-pos[j.i].y);
+    X.rotate(Math.atan2(j.d.y,j.d.x));X.fillRect(0,-w/2-g,len,w+2*g);});
+  // a hinge: the stretched neck where the two pieces are still one, built from both broken edges
+  const hg=hinge.map(j=>{const pn=j.pins[j.pin],qn=j.pins[1-j.pin],Lc=j.Lc!=null?j.Lc:.28,dp=.3;
+    const ea={x:qn.ca.x-pn.ca.x,y:qn.ca.y-pn.ca.y},eb={x:qn.cb.x-pn.cb.x,y:qn.cb.y-pn.cb.y},na=j.d,nb={x:-j.d.x,y:-j.d.y};
+    const A=(a,b)=>tfS(j.i,(pn.ca.x+ea.x*a-na.x*b)*S,(pn.ca.y+ea.y*a-na.y*b)*S),B=(a,b)=>tfS(j.j,(pn.cb.x+eb.x*a-nb.x*b)*S,(pn.cb.y+eb.y*a-nb.y*b)*S);
+    const sc=A(0,0),so=A(Lc,0),si=A(Lc,dp),sb=A(0,dp),mc=B(0,0),mo=B(Lc,0),mi=B(Lc,dp),mb=B(0,dp);
+    let vx=(so.x-sc.x),vy=(so.y-sc.y),wx=(mo.x-mc.x),wy=(mo.y-mc.y);const lv=Math.hypot(vx,vy)||1,lw=Math.hypot(wx,wy)||1;
+    const dot=(vx*wx+vy*wy)/(lv*lw);let bx=vx/lv+wx/lw,by=vy/lv+wy/lw,bl=Math.hypot(bx,by);
+    if(bl<.2){bx=sc.x-sb.x;by=sc.y-sb.y;bl=Math.hypot(bx,by)||1;}bx/=bl;by/=bl;
+    const hx=(sc.x+mc.x)/2,hy=(sc.y+mc.y)/2,bulge=dot>.5?0:S*.14;
+    return{j,pn,ea,eb,Lc,dot,so,si,sb,mo,mi,mb,outer:{x:hx-bx*bulge,y:hy-by*bulge},open:{x:hx+bx*S*Lc*.3,y:hy+by*S*Lc*.3},H:{x:hx,y:hy}};});
+  const neckPath=g=>{X.beginPath();X.moveTo(g.so.x,g.so.y);X.lineTo(g.si.x,g.si.y);X.lineTo(g.sb.x,g.sb.y);
+    X.quadraticCurveTo(g.outer.x,g.outer.y,g.mb.x,g.mb.y);X.lineTo(g.mi.x,g.mi.y);X.lineTo(g.mo.x,g.mo.y);
+    X.quadraticCurveTo(g.open.x,g.open.y,g.so.x,g.so.y);X.closePath();};
+  // outlines first (tiles, bonds, the outside of each neck), then the bodies on top, so it reads as one piece
+  if(o.shadow||o.sil){X.save();if(!o.sil)X.translate(u*.1,u*.16);X.fillStyle=o.sil||'#2a1238';for(let i=0;i<n;i++)tile(i,ol);for(const j of whole)bond(j,ol);X.restore();return;}
+  X.fillStyle=shade(color,-.42);X.strokeStyle=shade(color,-.42);X.lineJoin='round';
+  for(let i=0;i<n;i++)tile(i,ol);for(const j of whole)bond(j,ol);
+  for(const g of hg){X.beginPath();X.moveTo(g.sb.x,g.sb.y);X.quadraticCurveTo(g.outer.x,g.outer.y,g.mb.x,g.mb.y);X.lineWidth=ol*2;X.stroke();}
+  X.fillStyle=color;for(let i=0;i<n;i++)tile(i,0);for(const j of whole)bond(j,0);
+  X.fillStyle=shade(color,.3);for(let i=0;i<n;i++)at(i,()=>{const k=ls(i),w=S*k.x,h=S*k.y;rr(-w/2+S*.1*k.x,-h/2+S*.08*k.y,w-S*.2*k.x,S*.15*k.y,S*.07*Math.min(k.x,k.y));X.fill();});
+  X.fillStyle=shade(color,-.14);for(let i=0;i<n;i++)at(i,()=>{const k=ls(i),w=S*k.x,h=S*k.y;rr(-w/2+S*.1*k.x,h/2-S*.2*k.y,w-S*.2*k.x,S*.09*k.y,S*.045*Math.min(k.x,k.y));X.fill();});
+  for(let i=0;i<n;i++)if(pcs[i].crushed)at(i,()=>{const k=ls(i),w=S*k.x,h=S*k.y;X.fillStyle='rgba(50,22,60,.32)';rr(-w/2,-h/2,w,h,rad);X.fill();
+    X.strokeStyle='rgba(255,255,255,.75)';X.lineWidth=Math.max(1.5,S*.035);X.beginPath();
+    for(let a=0;a<6;a++){const an=a*1.047+.3,r1=S*(.3+.08*(a%2));X.moveTo(Math.cos(an)*S*.07,Math.sin(an)*S*.07);X.lineTo(Math.cos(an)*r1*k.x,Math.sin(an)*r1*k.y);}X.stroke();});
+  // the broken edge of every torn joint, on both pieces, in their own frames: raw body, ragged, slime showing
+  const crack=(i,nx,ny,seed)=>{const jit=k=>((seed*31+k*17)%7)/7-.5;
+    at(i,()=>{const k=ls(i),e=S*(nx?k.x:k.y)/2,sc=nx?k.y:k.x;X.rotate(Math.atan2(ny,nx));X.scale(1,sc);
+      X.fillStyle=color;X.fillRect(e-1,-S/2+rad*.7,ol+1.5,S-rad*1.4);
+      X.beginPath();X.moveTo(e-1,-S/2+rad*.7);
+      for(let k=0;k<=8;k++){const y=-S/2+rad*.7+(S-rad*1.4)*k/8;X.lineTo(e+ol*.4+jit(k)*S*.08,y);}
+      X.lineTo(e-1,S/2-rad*.7);X.closePath();X.fill();
+      X.strokeStyle=SLIME;X.lineWidth=Math.max(1,S*.025);X.beginPath();
+      for(let k=0;k<=8;k++){const y=-S/2+rad*.7+(S-rad*1.4)*k/8;X[k?'lineTo':'moveTo'](e+ol*.2+jit(k)*S*.06,y);}X.stroke();
+      X.strokeStyle=shade(color,-.4);X.lineWidth=Math.max(1.2,S*.03);X.beginPath();
+      for(let k=0;k<=5;k++){const y=-S*.3+S*.6*k/5;X[k?'lineTo':'moveTo'](e-S*.09+jit(k+3)*S*.09,y);}X.stroke();
+      X.beginPath();X.moveTo(e-S*.09+jit(5)*S*.05,-S*.05);X.lineTo(e-S*.2,-S*.12);X.stroke();});};
+  for(const j of joints){if(j.state==='whole'||j.crack===false)continue;const seed=pcs[j.i].id*7+pcs[j.j].id*3;
+    crack(j.i,j.d.x,j.d.y,seed);crack(j.j,-j.d.x,-j.d.y,seed+5);}
+  // necks on top of the cracks (that part is still one piece), then the strings across the opened side
+  for(const g of hg){X.fillStyle=color;neckPath(g);X.fill();
+    if(Math.abs(g.dot)>.5)continue;    // still closed, or pulled straight out: nothing to span
+    for(let k=0;k<3;k++){const fr=.42+k*.25;if(fr<g.Lc+.06)continue;const j=g.j,pn=g.pn;
+      const A=tfS(j.i,(pn.ca.x+g.ea.x*fr)*S,(pn.ca.y+g.ea.y*fr)*S),B=tfS(j.j,(pn.cb.x+g.eb.x*fr)*S,(pn.cb.y+g.eb.y*fr)*S);
+      const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,w=Math.sin(T*2.6+k*1.9)*S*.05;
+      const cx=mx+(mx-g.H.x)*.18+w,cy=my+(my-g.H.y)*.18+S*.06+w*.5;
+      X.beginPath();X.moveTo(A.x,A.y);X.quadraticCurveTo(cx,cy,B.x,B.y);
+      X.strokeStyle=SLIME_D;X.lineWidth=Math.max(2,S*.07);X.stroke();X.strokeStyle=SLIME;X.lineWidth=Math.max(1.2,S*.04);X.stroke();}}
+  // torn right off: loops of slime from one broken edge to the other, hanging and swinging
+  for(const j of off){
+    for(let k=0;k<3;k++){const off_=(k-1)*S*.28,Li=j.d;
+      const A=tfS(j.i,Li.x*S*.4-Li.y*off_,Li.y*S*.4+Li.x*off_),B=tfS(j.j,-Li.x*S*.4-Li.y*off_,-Li.y*S*.4+Li.x*off_);
+      let nx=-(B.y-A.y),ny=B.x-A.x;const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;if(ny<0||(ny===0&&nx<0)){nx=-nx;ny=-ny;}
+      const sw=Math.sin(T*2.4+k*1.7+j.i*.9),sag=S*(.2+.07*k)+sw*S*.09,lat=Math.cos(T*2.4+k*1.7+j.i*.9)*S*.08;
+      const cx=(A.x+B.x)/2+nx*sag*2+ny*lat,cy=(A.y+B.y)/2+ny*sag*2-nx*lat;
+      X.beginPath();X.moveTo(A.x,A.y);X.quadraticCurveTo(cx,cy,B.x,B.y);
+      X.strokeStyle=SLIME_D;X.lineWidth=Math.max(2,S*.07);X.stroke();X.strokeStyle=SLIME;X.lineWidth=Math.max(1.2,S*.04);X.stroke();
+      if(k===1){const mx=(A.x+B.x)/4+cx/2,my=(A.y+B.y)/4+cy/2;X.fillStyle=SLIME;X.beginPath();X.arc(mx,my+S*.05,S*.045,0,7);X.fill();}}}
+  // the face sits on the biggest whole chunk
+  if(o.face&&o.faceAt>=0){const fi=o.faceAt,kf=o.wsc?o.wsc[fi]:{x:1,y:1};drawFace(pos[fi].x,pos[fi].y,S*Math.min(1,Math.min(kf.x,kf.y)*1.6),o.face);}
+  else if(o.face){
+    const par=pcs.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));for(const j of whole)par[f(j.i)]=f(j.j);
+    const size=new Map();pcs.forEach((_,i)=>size.set(f(i),(size.get(f(i))||0)+1));
+    let big=f(0);for(const[r,s]of size)if(s>size.get(big))big=r;
+    const mine=pcs.map((_,i)=>i).filter(i=>f(i)===big),cx=mine.reduce((s,i)=>s+pos[i].x,0)/mine.length,cy=mine.reduce((s,i)=>s+pos[i].y,0)/mine.length;
+    let fi=mine[0],best=1e9;for(const i of mine){const d=Math.hypot(pos[i].x-cx,pos[i].y-cy);if(d<best){best=d;fi=i;}}
+    const kf=o.wsc?o.wsc[fi]:{x:1,y:1};drawFace(pos[fi].x,pos[fi].y,S*Math.min(1,Math.min(kf.x,kf.y)*1.6),o.face);
+  }
+}
+// ---------- faces ----------
+// They overreact and are never sulky. Everyone is happy, and still happy when picked up – until the first one is
+// hurt. From then on the hurt one is terrified for good and everyone else is scared for good; picked up they panic,
+// pulled by force they roar.
+//   moods: happy, joy, scared, terrified, panic, roar, shock, dizzy
+function drawFace(cx,cy,u,f){
+  if(PLANE_K!==1){X.save();X.translate(cx,cy);X.scale(1,1/PLANE_K);X.translate(-cx,-cy);const k=PLANE_K;PLANE_K=1;try{drawFace(cx,cy,u,f);}finally{PLANE_K=k;X.restore();}return;}
+  const ink='#2b2033',m=f.mood,t=f.t||0,fear=m==='scared'||m==='terrified'||m==='panic';
+  const shake={terrified:.06,panic:.09,roar:.08,scared:.03,shock:.04}[m]||0;
+  if(shake){cx+=(Math.random()-.5)*u*shake;cy+=(Math.random()-.5)*u*shake;}
+  if(m==='joy')cy-=Math.abs(Math.sin(t*9))*u*.05;          // hops with delight
+  const big={terrified:1.3,panic:1.3,shock:1.15,scared:1.15}[m]||1,wide=fear||m==='shock';
+  const ex=u*(wide?.25:.21),ey=cy-u*(wide?.14:.1),er=u*.12*big;
+  let lx=0,ly=0;if(f.look){const dx=f.look.x-cx,dy=f.look.y-cy,l=Math.hypot(dx,dy)||1;lx=dx/l*er*.42;ly=dy/l*er*.38;}
+  X.lineCap='round';X.lineJoin='round';
+  if(m==='happy'||m==='joy'){X.fillStyle='rgba(255,120,150,.45)';for(const sx of[-1,1]){X.beginPath();X.ellipse(cx+sx*u*.3,cy+u*.08,u*.09,u*.055,0,0,7);X.fill();}}
+  for(const sx of[-1,1]){const x=cx+sx*ex;
+    if(m==='joy'){X.strokeStyle=ink;X.lineWidth=u*.055;X.beginPath();X.arc(x,ey+er*.35,er*.75,1.15*Math.PI,1.85*Math.PI);X.stroke();continue;}
+    if(m==='roar'){X.strokeStyle=ink;X.lineWidth=u*.06;X.beginPath();X.moveTo(x+sx*er*.9,ey-er*.8);X.lineTo(x-sx*er*.5,ey);X.lineTo(x+sx*er*.9,ey+er*.7);X.stroke();continue;}
+    if(m==='dizzy'){X.strokeStyle=ink;X.lineWidth=u*.035;X.beginPath();for(let a=0;a<12;a+=.4){const r=er*a/12;X.lineTo(x+Math.cos(a+t*6*sx)*r,ey+Math.sin(a+t*6*sx)*r);}X.stroke();continue;}
+    if(f.blink&&m==='happy'){X.strokeStyle=ink;X.lineWidth=u*.045;X.beginPath();X.moveTo(x-er*.8,ey);X.quadraticCurveTo(x,ey+er*.5,x+er*.8,ey);X.stroke();continue;}
+    if(fear||m==='shock'){
+      // wide empty eyes with a heavy rim and a little crease under each one
+      X.fillStyle='#fff';X.strokeStyle=ink;X.lineWidth=u*.055;X.beginPath();X.arc(x,ey,er,0,7);X.fill();X.stroke();
+      if(m==='shock'){X.fillStyle=ink;X.beginPath();X.arc(x+lx*.5,ey+ly*.5,er*.12,0,7);X.fill();}
+      X.lineWidth=u*.03;X.beginPath();X.arc(x,ey+er*.08,er*1.12,(sx>0?.05:.62)*Math.PI,(sx>0?.38:.95)*Math.PI);X.stroke();
+      continue;}
+    const pr=er*.52;
+    X.fillStyle='#fff';X.strokeStyle=ink;X.lineWidth=u*.03;X.beginPath();X.arc(x,ey,er,0,7);X.fill();X.stroke();
+    X.fillStyle=ink;X.beginPath();X.arc(x+lx,ey+ly,pr,0,7);X.fill();
+    X.fillStyle='#fff';X.beginPath();X.arc(x+lx-pr*.35,ey+ly-pr*.35,Math.max(1,pr*.35),0,7);X.fill();
+  }
+  // brows: thin, brown and arched high with fear; slammed down when roaring
+  if(fear||m==='shock'){X.strokeStyle='#7a3d12';X.lineWidth=u*.04;
+    for(const sx of[-1,1]){const x=cx+sx*ex,y=ey-er*1.35-(m==='terrified'||m==='panic'?u*.03:0);X.beginPath();
+      X.moveTo(x-sx*er*.55,y+er*.18);X.quadraticCurveTo(x+sx*er*.05,y-er*.22,x+sx*er*.75,y+er*.05);X.stroke();}}
+  else if(m==='roar'){X.strokeStyle=ink;X.lineWidth=u*.055;
+    for(const sx of[-1,1]){const x=cx+sx*ex,y=ey-er*1.1;X.beginPath();X.moveTo(x+sx*er*.95,y);X.lineTo(x-sx*er*.6,y+er*.5);X.stroke();}}
+  const my=cy+u*(wide?.27:.24);X.strokeStyle=ink;X.fillStyle=ink;X.lineWidth=u*.045;
+  // a gaping mouth: peach, wobbly upper lip, darker inside at the top
+  const gape=(w,h)=>{const top=my-h*.55,bot=my+h*.6,ph=t*24;
+    const trace=()=>{X.beginPath();X.moveTo(cx-w,top+h*.12);
+      for(let i=1;i<=6;i++){const x=cx-w+i*w/3,y=top+(i%2?-h*.13:h*.05)+Math.sin(ph+i)*h*.03;X.quadraticCurveTo(cx-w+(i-.5)*w/3,top-h*.02,x,y);}
+      X.bezierCurveTo(cx+w*1.15,my+h*.1,cx+w*.8,bot,cx,bot);X.bezierCurveTo(cx-w*.8,bot,cx-w*1.15,my+h*.1,cx-w,top+h*.12);X.closePath();};
+    trace();X.fillStyle='#f3a27f';X.fill();X.save();X.clip();X.fillStyle='#d9724f';X.beginPath();X.ellipse(cx,top,w*1.3,h*.5,0,0,7);X.fill();X.restore();
+    trace();X.strokeStyle=ink;X.lineWidth=u*.025;X.stroke();};
+  if(m==='happy'){X.beginPath();X.arc(cx,my-u*.12,u*.13,.15*Math.PI,.85*Math.PI);X.stroke();}
+  else if(m==='joy'){X.beginPath();X.moveTo(cx-u*.16,my-u*.08);X.quadraticCurveTo(cx,my+u*.22,cx+u*.16,my-u*.08);X.closePath();X.fill();
+    X.save();X.clip();X.fillStyle='#e86a8e';X.beginPath();X.ellipse(cx,my+u*.1,u*.1,u*.06,0,0,7);X.fill();X.restore();}
+  else if(m==='shock')gape(u*.08,u*.1);
+  else if(m==='scared')gape(u*.11,u*.12*(1+Math.sin(t*20)*.06));
+  else if(m==='terrified')gape(u*.13,u*.15*(1+Math.sin(t*30)*.08));
+  else if(m==='panic')gape(u*.15,u*.17*(1+Math.sin(t*36)*.1));
+  else if(m==='roar')gape(u*.2,u*.22*(1+Math.sin(t*40)*.08));
+  else if(m==='dizzy'){X.beginPath();for(let i=0;i<=8;i++){const x=cx-u*.1+i*u*.025;X.lineTo(x,my+Math.sin(i*1.6+t*4)*u*.02);}X.stroke();}
+  // sweat drops: white with a dark rim, more of them the worse it gets
+  const drops={shock:1,scared:1,terrified:2,panic:3,roar:2}[m]||0;
+  for(let k=0;k<drops;k++){const ph=(t*1.1+k*.41)%1,sx=k%2?-1:1,x=cx+sx*(ex+er*1.2),y=ey+er*.2+ph*u*.35;
+    X.globalAlpha=1-ph*.5;X.fillStyle='#fff';X.strokeStyle=ink;X.lineWidth=u*.022;X.beginPath();X.ellipse(x,y,u*.035,u*.065,0,0,7);X.fill();X.stroke();X.globalAlpha=1;}
+  if(m==='roar'){X.strokeStyle='rgba(255,255,255,.9)';X.lineWidth=u*.035;for(const sx of[-1,1])for(let k=-1;k<=1;k++){const a=k*.45,r0=u*.42,r1=u*.56+Math.sin(t*30+k)*u*.03;
+    X.beginPath();X.moveTo(cx+sx*Math.cos(a)*r0,my+Math.sin(a)*r0*.6);X.lineTo(cx+sx*Math.cos(a)*r1,my+Math.sin(a)*r1*.6);X.stroke();}}
+  for(let k=0;k<Math.min(2,f.dmg||0);k++){X.save();X.translate(cx+(k?1:-1)*u*.36,cy+(k?u*.4:-u*.4));X.rotate(k?.6:-.5);
+    X.fillStyle='#f3d3a8';rr(-u*.13,-u*.045,u*.26,u*.09,u*.04);X.fill();X.fillStyle='#e2b57f';X.fillRect(-u*.035,-u*.045,u*.07,u*.09);X.restore();}
+}
+let terror=false;   // set for good the first time anyone is hurt
+function faceOf(b){
+  const T=gameT;let mood,look=null;
+  const inv=anim&&anim.inv.get(b),mine=drag&&drag.b===b,s=mine?b.strain:null;
+  if(b.state==='leaving'&&(b.squeezed||b.plunged!=null))mood='panic';
+  else if(inv)mood=inv;
+  else if(mine&&s&&s.force)mood=terror?'roar':(s.amt>.5?'panic':'scared');
+  else if(mine)mood=terror?'panic':'joy';
+  else if(b.tortured)mood='terrified';
+  else if(terror)mood=b.reactT>0?'terrified':'scared';
+  else mood=b.reactT>0?'shock':'happy';
+  const fx=drag?ox+drag.g.x*cs:0,fy=drag?oy+drag.g.y*cs:0,c=centre(b);
+  if(mine)look={x:fx,y:fy};
+  else if(b.lookAt&&(b.reactT>0||terror))look={x:px(b.lookAt.x-.5),y:py(b.lookAt.y-.5)};
+  else if(drag&&Math.hypot(drag.g.x-c.x,drag.g.y-c.y)<3.5)look={x:fx,y:fy};
+  else look={x:px(c.x)+b.wander.x*cs*3,y:py(c.y)+b.wander.y*cs*3};
+  return{mood,look,blink:b.blinkT<0,dmg:damage(b),t:T};
+}
+function drawRope(b,pos){
+  if(window.__noRope)return;   // covers: the finger isn't shown
+  const s=b.strain;if(!s||!drag||drag.b!==b||!s.force||s.amt<ROPE_FROM)return;
+  const i=b.cells.indexOf(drag.cell);if(i<0)return;
+  const a=pos[i],fx=ox+drag.g.x*cs,fy=oy+drag.g.y*cs,t=(s.amt-ROPE_FROM)/(1-ROPE_FROM);
+  X.globalAlpha=Math.min(1,t*3);
+  const r=255,g=Math.round(255-170*t),bl=Math.round(255-190*t);
+  X.strokeStyle=`rgba(${r},${g},${bl},.9)`;X.lineCap='round';X.lineWidth=Math.max(2,cs*.09*(1-.65*t));
+  const mx=(a.x+fx)/2,my=(a.y+fy)/2+cs*.25*(1-t);
+  X.beginPath();X.moveTo(a.x,a.y);X.quadraticCurveTo(mx,my,fx,fy);X.stroke();
+  X.fillStyle=`rgb(${r},${g},${bl})`;X.beginPath();X.arc(fx,fy,cs*.1,0,7);X.fill();
+  X.beginPath();X.arc(a.x,a.y,cs*.08,0,7);X.fill();X.globalAlpha=1;
+}
+function squeezeLayout(b){
+  const by=new Map();b.cells.forEach((q,i)=>{const k=K(q.x,q.y);if(!by.has(k))by.set(k,[]);by.get(k).push(i);});
+  const out=b.cells.map(()=>null);
+  for(const ids of by.values()){if(ids.length!==2)continue;
+    const pin=i=>{const q=b.cells[i];for(const j of b.joints){if(j.state!=='hinge'||(j.a!==q&&j.b!==q))continue;
+        const o=j.a===q?j.b:j.a;if(o.x===q.x&&o.y===q.y)continue;return wc(q,j.a===q?j.pins[j.pin].ca:j.pins[j.pin].cb);}return{x:b.cells[i].x+(i%2?.5:-.5),y:b.cells[i].y};};
+    const p0=pin(ids[0]),p1=pin(ids[1]),alongX=Math.abs(p0.x-p1.x)>=Math.abs(p0.y-p1.y);
+    const lo=alongX?(p0.x<=p1.x?0:1):(p0.y<=p1.y?0:1);
+    ids.forEach((i,k)=>{const sgn=k===lo?-1:1;out[i]=alongX?{ox:sgn*.25,oy:0,s:{x:.5,y:1}}:{ox:0,oy:sgn*.25,s:{x:1,y:.5}};});}
+  return out;
+}
+function drawBlocks(){
+  const list=[];
+  for(const b of blocks){
+    if(b.state==='out')continue;
+    const pcs=b.cells,idx=new Map(pcs.map((q,i)=>[q,i])),off=elastic(b,pcs.length);
+    // a pull in progress: the part that will move is already part of the way there
+    const pre=b.pre&&drag&&drag.b===b&&b.strain&&!anim?b.pre:null;
+    // two pieces squeezed into one cell: each takes the half on the side of the corner it hangs on
+    const sq=squeezeLayout(b);
+    const shrink=b.plunged!=null?Math.max(.2,1-b.plunged/.6*.8):1;
+    const ang=[],pos=pcs.map((q,i)=>{let x=q.dx,y=q.dy,a=q.r*Math.PI/2+(q.da||0);
+      const pg=pre&&pre.groups.find(g=>g.M.has(q));
+      if(pg){const pp=partialT(poseOf(q),pg.T,pre.f);x=pp.x;y=pp.y;a=q.r*Math.PI/2+pp.a;}
+      if(b.squeezed&&q.x>=L.W)x=L.W+(x-L.W)*.32;
+      if(sq[i]){x+=sq[i].ox;y+=sq[i].oy;}
+      ang.push(a);return{x:px(x)+off[i].x,y:py(y)+off[i].y};});
+    const joints=b.joints.map(j=>({i:idx.get(j.a),j:idx.get(j.b),state:j.state,pin:j.pin,pins:j.pins,d:j.d}));
+    if(pre){const fr=pre.f/PRE_TURN;
+      // a whole joint about to tear: drawn as a hinge that is still mostly one piece, opening from the free side
+      for(const c of pre.ch){if(c.to!=='hinge'||c.j.state!=='whole')continue;const J=joints[b.joints.indexOf(c.j)];
+        J.state='hinge';J.pin=c.pin;J.Lc=1-.72*Math.pow(Math.min(1,fr),1.5);J.crack=fr>.55;}}
+    const wsc=pcs.map((q,i)=>{const w=sq[i]?sq[i].s:{x:b.squeezed&&q.x>=L.W?.38:1,y:1};
+      const c=q.crushed?{x:1.06,y:.72}:{x:1,y:1};return{x:w.x*c.x*shrink,y:w.y*c.y*shrink};});
+    list.push({b,pos,o:{pcs,pos,ang,joints,u:cs,color:b.color,wsc,face:faceOf(b),faceAt:pcs.indexOf(b.faceQ)}});
+  }
+  // shadows first, all in one layer, so where two overlap it doesn't get darker
+  if(SHC.width<Math.ceil(VW*DPR)||SHC.height<Math.ceil(VH*DPR)){SHC.width=Math.ceil(VW*DPR);SHC.height=Math.ceil(VH*DPR);}
+  const keep=X;X=SHX;X.setTransform(DPR,0,0,DPR,0,0);X.clearRect(0,0,VW,VH);for(const e of list)drawPiece({...e.o,shadow:true});X=keep;
+  X.save();X.globalAlpha=.22;X.drawImage(SHC,0,0,SHC.width,SHC.height,0,0,SHC.width/DPR,SHC.height/DPR);X.restore();
+  // then everything that stands on the floor, back to front
+  const items=[];
+  for(const e of list)items.push({y:Math.max(...e.b.cells.map(q=>q.dy))+1,draw:()=>{
+    const lo=shade(e.o.color,-.55),hi=shade(e.o.color,-.36);
+    extrude(CAM.HB,f=>drawPiece({...e.o,sil:f<.45?lo:hi}));
+    X.save();lift(CAM.HB);drawPiece(e.o);if(e.b.helmet)drawHelmet(e.b,e.pos);drawRope(e.b,e.pos);X.restore();}});
+  for(const p of pillars)items.push({y:p.y+1,draw:()=>drawPillar(p)});
+  for(const h of hz)items.push({y:hazardKey(h),draw:()=>unplane(()=>drawHazard(h))});
+  items.sort((a,b)=>a.y-b.y);for(const it of items)it.draw();
+}
+function drawHelmet(b,pos){const i=b.cells.indexOf(b.faceQ);if(i<0)return;const p=pos[i],u=cs;
+  X.fillStyle='#e0a020';rr(p.x-u*.42,p.y-u*.36,u*.84,u*.1,u*.05);X.fill();
+  X.fillStyle='#f6c344';X.beginPath();X.ellipse(p.x,p.y-u*.36,u*.34,u*.2,0,Math.PI,0);X.fill();
+  X.fillStyle='#ffe08a';X.fillRect(p.x-u*.04,p.y-u*.56,u*.08,u*.2);
+  X.strokeStyle='#7a5200';X.lineWidth=Math.max(1.5,u*.025);X.beginPath();X.ellipse(p.x,p.y-u*.36,u*.34,u*.2,0,Math.PI,0);X.stroke();}
+// the floor under the traps: striped strike zones (hotter while a hammer leans back), the saw's groove, spike plates
+function stripes(x,y,w,h,a){X.save();X.beginPath();X.rect(x,y,w,h);X.clip();X.fillStyle=`rgba(242,194,48,${a})`;X.fillRect(x,y,w,h);
+  X.fillStyle=`rgba(40,30,40,${a})`;const s=cs*.16;for(let k=-h;k<w+h;k+=s*2){X.beginPath();X.moveTo(x+k,y);X.lineTo(x+k+s,y);X.lineTo(x+k+s-h,y+h);X.lineTo(x+k-h,y+h);X.closePath();X.fill();}X.restore();}
+function zoneHeat(h,i){if(h.u==null)return 0;const next=h.k==='post'?(h.n%2===i):true;if(!next)return 0;
+  const a=h.k==='spikes'?2.0:h.P-HAM.wind,b=h.k==='spikes'?2.6:h.P-HAM.lift;return h.u>=a&&h.u<b?1:0;}
+function drawZones(){
+  for(const h of hz){
+    if(h.k==='saw'){const H_=h.axis==='h',a=H_?{x:ox+h.from*cs,y:oy+h.at*cs}:{x:ox+h.at*cs,y:oy+h.from*cs},len=(h.to-h.from)*cs,t=cs*.16;
+      const x=H_?a.x:a.x-t/2,y=H_?a.y-t/2:a.y,w=H_?len:t,hh=H_?t:len;
+      stripes(H_?x:x-cs*.12,H_?y-cs*.12:y,H_?w:w+cs*.24,H_?hh+cs*.24:hh,.28);
+      X.fillStyle='#2a2430';rr(x,y,w,hh,t/2);X.fill();X.strokeStyle='#8d8898';X.lineWidth=Math.max(1.5,cs*.025);X.stroke();continue;}
+    hazardCells(h).forEach((c,i)=>{const x=ox+c.x*cs,y=oy+c.y*cs,m=cs*.05,heat=zoneHeat(h,i),pulse=.5+.5*Math.sin(gameT*14);
+      if(h.k==='spikes'){X.fillStyle='rgba(30,20,40,.25)';rr(x+m*2,y+m*2.6,cs-m*3,cs-m*3,cs*.14);X.fill();
+        X.fillStyle='#6f7684';rr(x+m*2,y+m*2,cs-m*4,cs-m*4,cs*.14);X.fill();X.fillStyle='#8e96a4';rr(x+m*2,y+m*2,cs-m*4,(cs-m*4)*.5,cs*.14);X.fill();
+        X.fillStyle='#2b2d36';for(let a=0;a<3;a++)for(let b=0;b<3;b++){X.beginPath();X.arc(x+cs*(.28+a*.22),y+cs*(.28+b*.22),cs*.045,0,7);X.fill();}
+        if(heat){X.strokeStyle=`rgba(235,60,75,${.4+.5*pulse})`;X.lineWidth=Math.max(2,cs*.05);rr(x+m,y+m,cs-2*m,cs-2*m,cs*.16);X.stroke();}
+        return;}
+      // a striped frame around the strike zone; it glows red while the hammer winds up
+      X.save();X.beginPath();X.rect(x,y,cs,cs);X.rect(x+cs*.14,y+cs*.14,cs*.72,cs*.72);X.clip('evenodd');stripes(x,y,cs,cs,.5);X.restore();
+      if(heat){X.fillStyle=`rgba(235,60,75,${.18+.2*pulse})`;X.fillRect(x,y,cs,cs);}});
+  }
+}
+// the machines, built in 3D (x right, y toward the viewer, z up; light from the top left) and projected
+const V3=(x,y,z)=>({x,y,z}),add3=(a,b,k=1)=>V3(a.x+b.x*k,a.y+b.y*k,a.z+b.z*k),dot3=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const cross3=(a,b)=>V3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+const VIEW=V3(0,.6,.8),LIGHT=(()=>{const l=Math.hypot(-.5,-.35,.8);return V3(-.5/l,-.35/l,.8/l);})();
+const P3=p=>proj(p.x,p.y,p.z);
+// a box: centre c, unit axes u v w, half sizes a b t, colour [r,g,b]; only the faces turned to the camera are drawn
+function box3(c,u,v,w,a,b,t,rgb,stripe){
+  const ax=[[u,a],[v,b],[w,t]];
+  for(let i=0;i<3;i++)for(const sg of[1,-1]){const n=ax[i][0],nn=V3(n.x*sg,n.y*sg,n.z*sg);if(dot3(nn,VIEW)<=.02)continue;
+    const o1=ax[(i+1)%3],o2=ax[(i+2)%3],fc=add3(c,nn,ax[i][1]);
+    const pts=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([s1,s2])=>P3(add3(add3(fc,o1[0],o1[1]*s1),o2[0],o2[1]*s2)));
+    const br=.42+.58*Math.max(0,dot3(nn,LIGHT));
+    X.beginPath();pts.forEach((q,k)=>k?X.lineTo(q.x,q.y):X.moveTo(q.x,q.y));X.closePath();
+    X.fillStyle=`rgb(${Math.round(rgb[0]*br)},${Math.round(rgb[1]*br)},${Math.round(rgb[2]*br)})`;X.fill();
+    // a yellow warning band across the middle of the head's big faces
+    if(stripe&&i!==1){const m=(k,t2)=>({x:pts[k].x+(pts[(k+1)%4].x-pts[k].x)*t2,y:pts[k].y+(pts[(k+1)%4].y-pts[k].y)*t2});
+      const a1=m(0,.36),a2=m(0,.64),b1=m(2,.36),b2=m(2,.64);
+      X.beginPath();X.moveTo(a1.x,a1.y);X.lineTo(a2.x,a2.y);X.lineTo(b1.x,b1.y);X.lineTo(b2.x,b2.y);X.closePath();
+      X.fillStyle=`rgb(${Math.round(240*br)},${Math.round(190*br)},${Math.round(52*br)})`;X.fill();}
+    X.beginPath();pts.forEach((q,k)=>k?X.lineTo(q.x,q.y):X.moveTo(q.x,q.y));X.closePath();
+    X.strokeStyle='rgba(20,15,30,.55)';X.lineWidth=Math.max(1,cs*.015);X.stroke();}
+}
+const STEEL=[196,204,216],DARK=[86,94,108],YELLOW=[240,190,52];
+function drawHammer(h){
+  const post=h.k==='post',side=post?(h.n%2):0,d=h.d[side],dx=d[0],dy=d[1];
+  const mc=V3(h.x+.5,h.y+.5,0),za=post?CAM.HP+.08:CAM.HW+.12,L_=post?1:.8;
+  const piv=post?V3(mc.x,mc.y,za):V3(mc.x+dx*.2,mc.y+dy*.2,za);
+  const phi=hammerPhi(h),u=V3(dx*Math.cos(phi),dy*Math.cos(phi),Math.sin(phi)),v=V3(-dy,dx,0),w=cross3(u,v);
+  const head=add3(piv,u,L_),hz_=head.z;
+  // shadow of the head on the floor
+  const sh=proj(head.x+hz_*.25,head.y+hz_*.18,0);X.fillStyle=`rgba(30,15,40,${.3-.12*Math.min(1,hz_)})`;
+  X.beginPath();X.ellipse(sh.x,sh.y,cs*.46,cs*.3*CAM.K,0,0,7);X.fill();
+  // bracket: two yellow cheeks on the wall or the stone, holding the axle
+  const base=post?CAM.HP:CAM.HW,bh=(za-base)/2+.06;
+  for(const sg of[1,-1])box3(V3(piv.x+v.x*.42*sg,piv.y+v.y*.42*sg,base+bh),V3(dx,dy,0),v,V3(0,0,1),.17,.06,bh,YELLOW);
+  box3(V3(piv.x,piv.y,base+.03),V3(dx,dy,0),v,V3(0,0,1),.2,.48,.03,DARK);
+  // the axle across, then the arm, then the head
+  const A1=P3(add3(piv,v,.46)),A2=P3(add3(piv,v,-.46));
+  X.lineCap='round';X.strokeStyle='#3b4250';X.lineWidth=cs*.17;X.beginPath();X.moveTo(A1.x,A1.y);X.lineTo(A2.x,A2.y);X.stroke();
+  X.strokeStyle='#b9c1cd';X.lineWidth=cs*.08;X.beginPath();X.moveTo(A1.x,A1.y-cs*.02);X.lineTo(A2.x,A2.y-cs*.02);X.stroke();
+  const draw=[()=>box3(add3(piv,u,L_/2),u,v,w,L_/2,.06,.06,DARK),()=>box3(head,u,v,w,.26,.42,.2,STEEL,true)];
+  // draw the head last unless it lies behind the arm (seen from the camera)
+  if(dot3(u,VIEW)<0)draw.reverse();draw.forEach(f=>f());
+}
+function hazardKey(h){
+  if(h.k==='saw')return h.axis==='h'?h.at+.5:h.pos+.3;
+  if(h.k==='spikes')return h.y+1.02;
+  const ys=[h.y,...h.d.map(d=>h.y+d[1])];return Math.max(...ys)+1.01;
+}
+function drawSaw(h){
+  // a vertical blade in its slot: only the half above the floor shows
+  const H_=h.axis==='h',c=H_?proj(h.pos,h.at,0):proj(h.at,h.pos,0),r=cs*.4,a0=hzT*16;
+  X.save();X.beginPath();X.rect(c.x-cs,c.y-cs*1.2,cs*2,cs*1.2);X.clip();
+  const sx=H_?1:.34;   // seen face on, or nearly edge on
+  X.translate(c.x,c.y);X.scale(sx,1);
+  X.beginPath();for(let i=0;i<32;i++){const a=a0+i/32*Math.PI*2,rr_=i%2?r:r*.82;X.lineTo(Math.cos(a)*rr_,Math.sin(a)*rr_);}X.closePath();
+  const g=X.createRadialGradient(-r*.3,-r*.3,r*.1,0,0,r);g.addColorStop(0,'#f4f6f9');g.addColorStop(.6,'#aab3c0');g.addColorStop(1,'#5d6673');
+  X.fillStyle=g;X.fill();X.strokeStyle='#3b4250';X.lineWidth=Math.max(1,cs*.02);X.stroke();
+  X.strokeStyle='rgba(255,255,255,.4)';X.lineWidth=cs*.03;for(let k=0;k<3;k++){X.beginPath();X.arc(0,0,r*.58,a0*1.3+k*2.1,a0*1.3+k*2.1+1.1);X.stroke();}
+  X.fillStyle='#3b4250';X.beginPath();X.arc(0,0,r*.2,0,7);X.fill();X.fillStyle='#d0d5dc';X.beginPath();X.arc(-r*.04,-r*.04,r*.09,0,7);X.fill();
+  X.restore();
+  // the slot's front lip covers the bottom of the blade
+  X.fillStyle='#2a2430';X.fillRect(c.x-(H_?r:r*sx)-2,c.y-1,(H_?r:r*sx)*2+4,cs*.05);
+}
+function drawSpikes(h){
+  if(h.u==null)return;const u=h.u;let e=0;
+  if(u>=2.0&&u<2.5)e=.12+.06*Math.sin(hzT*60);else if(u>=2.5&&u<3.1)e=Math.min(1,(u-2.5)/.05);else if(u>=3.1&&u<3.35)e=1-(u-3.1)/.25;
+  if(e<=0)return;
+  for(let b=0;b<3;b++)for(let a=0;a<3;a++){const gx=h.x+.28+a*.22,gy=h.y+.28+b*.22,B=proj(gx,gy,0),T=proj(gx,gy,.55*e),w=cs*.07;
+    X.fillStyle='#4a515e';X.beginPath();X.moveTo(B.x-w,B.y);X.lineTo(T.x,T.y);X.lineTo(B.x+w,B.y);X.closePath();X.fill();
+    X.fillStyle='#e3e7ec';X.beginPath();X.moveTo(B.x-w,B.y);X.lineTo(T.x,T.y);X.lineTo(B.x-w*.1,B.y);X.closePath();X.fill();}
+}
+function drawHazard(h){if(h.k==='saw')drawSaw(h);else if(h.k==='spikes')drawSpikes(h);else drawHammer(h);}
+// what a tool can hit, while it is in your hand
+function drawToolTargets(){
+  if(!armed)return;const pulse=.55+.45*Math.sin(gameT*6);X.lineWidth=Math.max(2.5,cs*.06);X.save();lift(armed==='pick'?CAM.HP:CAM.HB);
+  if(armed==='axe'){X.strokeStyle=`rgba(255,255,255,${pulse})`;X.setLineDash([cs*.09,cs*.07]);
+    for(const b of blocks){if(b.state!=='in')continue;for(const j of b.joints){const A=j.a,B=j.b;
+      if(j.state==='hinge'){const p=wc(A,j.pins[j.pin].ca);X.beginPath();X.arc(px(p.x-.5)+cs*.5,py(p.y-.5)+cs*.5,cs*.16,0,7);X.stroke();continue;}
+      const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y;if(Math.abs(dx)+Math.abs(dy)!==1)continue;
+      X.beginPath();X.moveTo(px(mx)-dy*cs*.38,py(my)-dx*cs*.38);X.lineTo(px(mx)+dy*cs*.38,py(my)+dx*cs*.38);X.stroke();}}
+    X.setLineDash([]);}
+  else if(armed==='pick'){X.strokeStyle=`rgba(255,220,120,${pulse})`;for(const p of pillars){rr(ox+p.x*cs+cs*.06,oy+p.y*cs+cs*.06,cs*.88,cs*.88,cs*.2);X.stroke();}}
+  else{X.strokeStyle=`rgba(255,220,120,${pulse})`;for(const b of blocks){if(b.state!=='in'||(armed==='helmet'&&b.helmet))continue;
+    for(const q of b.cells){rr(ox+q.dx*cs+cs*.02,oy+q.dy*cs+cs*.02,cs*.96,cs*.96,cs*.22);X.stroke();}}}
+  X.restore();
+}
+// the axe and the pickaxe swing once where they hit
+function drawFx(dt){
+  for(const f of fx){const t=f.t,a=t<.12?-1.1+t/.12*1.6:.5,al=t<.3?1:Math.max(0,1-(t-.3)/.25);
+    X.save();X.globalAlpha=al;X.translate(px(f.x)+(f.k==='axe'?cs*.5:0),py(f.y)+(f.k==='axe'?cs*.5:0)-cs*.1);X.rotate(a);
+    const u=cs*1.1;X.drawImage(toolImg(f.k),-u*.15,-u*.85,u,u);X.restore();}
+}
+const TOOL_IMG={};
+function toolImg(k){if(!TOOL_IMG[k]){const im=new Image();im.src='data:image/svg+xml;utf8,'+encodeURIComponent(ICON[k].replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));TOOL_IMG[k]=im;}return TOOL_IMG[k];}
+// level 1: a ghost finger shows the way out when you hold still
+function drawTutorial(){
+  if(lvlIdx!==0||won||busy||drag||armed||idleT<1.1)return;
+  const live=blocks.filter(b=>b.state==='in');if(!live.length)return;
+  let best=null;for(const b of live)for(const q of b.cells){const d=Math.abs(q.x-(L.W-1))+Math.abs(q.y-L.ey);if(!best||d<best.d)best={q,d};}
+  const q=best.q,pts=[{x:q.x,y:q.y}];if(q.y!==L.ey)pts.push({x:q.x,y:L.ey});pts.push({x:L.W+.9,y:L.ey});
+  const T=((idleT-1.1)%2.6)/2.6;
+  const seg=pts.slice(1).map((p,i)=>Math.hypot(p.x-pts[i].x,p.y-pts[i].y)),tot=seg.reduce((a,b)=>a+b,0);
+  const mv=T<.22?0:T>.82?1:(T-.22)/.6,e=mv<.5?2*mv*mv:1-Math.pow(-2*mv+2,2)/2;let dd=e*tot,at=pts[0];
+  for(let i=0;i<seg.length;i++){if(dd<=seg[i]){const f=dd/seg[i];at={x:pts[i].x+(pts[i+1].x-pts[i].x)*f,y:pts[i].y+(pts[i+1].y-pts[i].y)*f};break;}dd-=seg[i];at=pts[i+1];}
+  const al=T<.1?T/.1:T>.9?(1-T)/.1:1;
+  const S=(gx,gy)=>proj(gx+.5,gy+.5,CAM.HB);
+  X.save();X.globalAlpha=al*.55;X.strokeStyle='#fff';X.lineWidth=Math.max(3,cs*.07);X.setLineDash([cs*.08,cs*.12]);X.lineCap='round';
+  X.beginPath();X.moveTo(S(pts[0].x,pts[0].y).x,S(pts[0].x,pts[0].y).y);for(const p of pts.slice(1)){const q=S(p.x,p.y);X.lineTo(q.x,q.y);}X.stroke();X.setLineDash([]);
+  X.globalAlpha=al;const press=T>.15&&T<.86,hs=S(at.x,at.y),hx=hs.x,hy=hs.y;
+  if(press){X.fillStyle='rgba(255,255,255,.35)';X.beginPath();X.arc(hx,hy,cs*.2,0,7);X.fill();}
+  X.translate(hx,hy);X.rotate(-.4);const u=cs*.5*(press?.92:1);X.translate(0,u*.05);
+  X.fillStyle='#fff';X.strokeStyle='#2b2033';X.lineWidth=Math.max(2,u*.08);X.lineJoin='round';
+  rr(-u*.17,0,u*.34,u*.95,u*.17);X.fill();X.stroke();
+  rr(-u*.48,u*.62,u*.96,u*.8,u*.3);X.fill();X.stroke();
+  X.fillStyle='#fff';X.fillRect(-u*.13,u*.58,u*.26,u*.12);
+  X.restore();
+}
+// the group photo at the end: everyone who got out, the way they got out, on one picture
+function drawGroupPhoto(){
+  const pc=document.getElementById('photo'),k=Math.min(2,window.devicePixelRatio||1),W=640,H=360;pc.width=W*k;pc.height=H*k;
+  const g=pc.getContext('2d'),keep=X;X=g;g.setTransform(k,0,0,k,0,0);
+  // backdrop: the tiled room, a little out of focus
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#f6efe2');bg.addColorStop(1,'#e6d6bd');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(150,125,100,.25)';g.lineWidth=2;for(let x=40;x<W;x+=80){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}
+  g.fillStyle='rgba(138,111,179,.9)';g.fillRect(0,H-46,W,46);
+  // lay everyone out side by side, scaled to fit
+  const sizes=tray.map(t=>{const sq=t.kind==='squeezed';return{t,sq,w:(Math.max(...t.pcs.map(q=>q.x))+1)*(sq?.42:1),h:Math.max(...t.pcs.map(q=>q.y))+1};});
+  const totalW=sizes.reduce((s,z)=>s+z.w,0)+(sizes.length-1)*.5,maxH=Math.max(1,...sizes.map(z=>z.h));
+  const u=Math.min(120,(W-60)/Math.max(1,totalW),(H-90)/maxH);
+  let x=(W-totalW*u)/2;const base=H-52;
+  for(const z of sizes){const t=z.t,top=base-z.h*u;
+    const pos=t.pcs.map(q=>({x:x+u/2+q.x*u*(z.sq?.42:1),y:top+u/2+q.y*u})),ang=t.pcs.map(q=>q.r*Math.PI/2);
+    drawPiece({pcs:t.pcs,pos,ang,joints:t.joints,u,color:t.color,flat:true,wsc:t.pcs.map(q=>({x:(z.sq?.42:1)*(q.crushed?1.06:1),y:q.crushed?.72:1})),
+      face:{mood:t.kind==='clean'?(terror?'scared':'joy'):z.sq?'dizzy':'terrified',dmg:t.dmg,t:gameT}});
+    x+=z.w*u+u*.5;}
+  X=keep;
+}
+
+let last=performance.now(),acc=0,gameT=0,frozen=false;
+const STEP=1/120;
+// display positions are springs: stiff, little overshoot – the blocks are hard. Pieces in an action are held by it.
+const SK=650,SD=40;
+function spring(q,tx,ty,dt){
+  if(q.hold)return;
+  q.vx=(q.vx||0)+((tx-q.dx)*SK-(q.vx||0)*SD)*dt;q.vy=(q.vy||0)+((ty-q.dy)*SK-(q.vy||0)*SD)*dt;q.dx+=q.vx*dt;q.dy+=q.vy*dt;
+  q.da=(q.da||0)*Math.exp(-dt*20);
+}
+function update(dt){
+  gameT+=dt;
+  if(anim)stepAnim(dt);
+  stepHazards(dt);for(const f of fx)f.t+=dt;fx=fx.filter(f=>f.t<.6);
+  if(!drag&&!busy)idleT+=dt;
+  for(const b of blocks){
+    b.blinkT-=dt;if(b.blinkT<-.13)b.blinkT=1.5+Math.random()*3.5;
+    if(b.reactT>0)b.reactT-=dt;
+    b.wander.t-=dt;if(b.wander.t<0){b.wander={x:Math.random()*2-1,y:Math.random()*2-1,t:1.5+Math.random()*3};}
+    if(b.anim){b.anim.t+=dt;while(b.anim&&b.anim.t>=ANIM_DT){b.anim.t-=ANIM_DT;stepLeave(b);}}
+    if(b.plunged!=null&&b.state==='leaving'){b.plunged+=dt;if(b.plunged>=.6)finish(b);}
+    for(const q of b.cells)spring(q,q.x,q.y,dt);
+  }
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy=p.vy*.9+dt*3;p.life-=dt;}
+  parts=parts.filter(p=>p.life>0);
+  for(const p of pops){p.y-=dt*.8;p.life-=dt*.9;}pops=pops.filter(p=>p.life>0);
+  stepDrops(dt);
+  shake*=Math.exp(-dt*12);
+}
+function frame(now){
+  let dt=Math.min(.1,(now-last)/1000);last=now;
+  if(!frozen){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP;}}
+  render();
+  requestAnimationFrame(frame);
+}
+const LAYERS={key:''};
+function layer(draw){const c=document.createElement('canvas');c.width=Math.ceil(VW*DPR);c.height=Math.ceil(VH*DPR);
+  const keep=X;X=c.getContext('2d');X.setTransform(DPR,0,0,DPR,0,0);plane();try{draw();}finally{X=keep;PLANE_K=1;}return c;}
+function staticLayers(){const k=[lvlIdx,VW,VH,DPR,cs,ox,oy,L.W,L.H,L.ey,window.__noText?1:0].join('|');
+  if(LAYERS.key!==k){LAYERS.key=k;LAYERS.floor=layer(drawFloor);LAYERS.back=layer(()=>drawWalls(false));LAYERS.front=layer(()=>drawWalls(true));}return LAYERS;}
+function render(){
+  X.setTransform(DPR,0,0,DPR,0,0);
+  const bg=X.createLinearGradient(0,0,0,VH);bg.addColorStop(0,'#2a2552');bg.addColorStop(.55,'#1b1f3d');bg.addColorStop(1,'#0e1124');X.fillStyle=bg;X.fillRect(0,0,VW,VH);
+  if(L){const g=X.createRadialGradient(ox+L.W*cs/2,oy+L.H*cs*.4,cs,ox+L.W*cs/2,oy+L.H*cs*.4,Math.max(VW,VH)*.7);
+    g.addColorStop(0,'rgba(255,196,120,.16)');g.addColorStop(1,'rgba(255,196,120,0)');X.fillStyle=g;X.fillRect(0,0,VW,VH);}
+  if(L){
+    X.save();if(shake>.3)X.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+    // floor and walls never change during a level: drawn once into layers, then just laid down each frame
+    const S=staticLayers(),blit=c=>X.drawImage(c,0,0,c.width/DPR,c.height/DPR);
+    blit(S.floor);X.save();plane();drawZones();drawSplats();X.restore();PLANE_K=1;
+    blit(S.back);X.save();plane();drawBlocks();X.restore();PLANE_K=1;
+    blit(S.front);X.save();plane();drawDrops();drawToolTargets();drawFx();
+    for(const p of parts){X.globalAlpha=Math.max(0,p.life*1.6);X.fillStyle=p.col;X.beginPath();X.arc(px(p.x-.5),py(p.y-.5),cs*.06,0,7);X.fill();}
+    X.globalAlpha=1;X.restore();PLANE_K=1;
+    drawTutorial();
+    X.font=`bold ${Math.max(18,Math.round(cs*.38))}px system-ui,sans-serif`;X.textAlign='center';
+    for(const p of pops){const q=proj(p.x,p.y,CAM.HB+.2);X.globalAlpha=Math.min(1,p.life*2);X.lineWidth=4;X.strokeStyle='#2b2d42';X.strokeText(p.txt,q.x,q.y);X.fillStyle=p.col||'#fff';X.fillText(p.txt,q.x,q.y);}
+    X.globalAlpha=1;X.restore();
+  }
+}
+
+// test hooks
+window.__state=()=>({lvl:lvlIdx,stats:{...stats},busy,won,tray:tray.map(t=>t.kind),
+  blocks:blocks.map(b=>({state:b.state,cells:b.cells.map(q=>[q.x,q.y,q.r]),joints:b.joints.map(j=>j.state+(j.state==='hinge'?j.pin:''))}))});
+window.__check=()=>checkAll();
+window.__load=load;
+// one forced pull on block bi's piece ci toward goal (gx,gy), as the finger would do it
+window.__try=(bi,ci,gx,gy)=>{const b=blocks[bi];if(b.state!=='in')return'gone';if(anim)return'busy';const G=b.cells[ci];
+  const vx=gx-G.x,vy=gy-G.y,d=Math.abs(vx)>=Math.abs(vy)?{x:Math.sign(vx),y:0}:{x:0,y:Math.sign(vy)};
+  const p=planForce(b,[{d,dd:9}],{x:gx,y:gy},G);if(p){b.pre=null;execute(b,p);}return p?p.type:'none';};
+window.__grid=()=>({ox,oy,cs});
+window.__tick=s=>{for(let t=0;t<s;t+=STEP)update(STEP);};   // advance time when the tab is in the background
+window.__freeze=on=>{frozen=on;};
+window.__render=()=>{render();};
+window.__place=(i,cells)=>{const b=blocks[i];b.cells=cells.map(c=>newPiece(c[0],c[1]));initJoints(b);b.faceQ=null;placeFace(b);};
+
+// iOS: play through the silent switch
+try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+// a silent looping audio element keeps Web Audio on the media channel (iOS mute switch)
+let SIL=null;const unlock=()=>{ac();musicOn();if(!SIL){try{SIL=new Audio('data:audio/wav;base64,UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');SIL.loop=true;SIL.volume=0;SIL.play().catch(()=>{});}catch(e){}}};
+document.addEventListener('click',unlock,{passive:true});document.addEventListener('touchend',unlock,{passive:true});
+// the wheel must not scroll the portal page around the game
+addEventListener('wheel',e=>{if(!(e.target.closest&&e.target.closest('.card')))e.preventDefault();},{passive:false});
+loadGame();layout();load(SAVE.level);requestAnimationFrame(frame);
+platform.init().then(()=>{platform.loaded();if(playing){playing=false;platform.start();}const lv=SAVE.level;loadGame();if(SAVE.level!==lv&&!stats.moves)load(SAVE.level);else hud();});
+</script>
+</body>
+</html>
